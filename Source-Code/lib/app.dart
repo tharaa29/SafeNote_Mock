@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/notes_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/vault_screen.dart';
 import 'services/app_preferences.dart';
+import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
 
-enum _LaunchStage { splash, onboarding, ready }
+enum _LaunchStage { splash, onboarding, login, ready }
 
 class SafeNoteApp extends StatefulWidget {
   const SafeNoteApp({super.key});
@@ -23,6 +25,8 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
   int _selectedIndex = 0;
   _LaunchStage _stage = _LaunchStage.splash;
   bool _onboardingComplete = false;
+  bool _isSignedIn = false;
+  String? _userEmail;
   int _splashRunId = 0;
 
   @override
@@ -33,8 +37,12 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
 
   Future<void> _loadPreferences() async {
     final completed = await AppPreferences.isOnboardingComplete();
+    final signedIn = await AuthService.isSignedIn();
+    final savedEmail = await AuthService.getSavedEmail();
     if (!mounted) return;
     _onboardingComplete = completed;
+    _isSignedIn = signedIn;
+    _userEmail = signedIn ? savedEmail : null;
   }
 
   void _setThemeMode(ThemeMode mode) {
@@ -50,7 +58,13 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
   void _completeSplash() {
     if (!mounted) return;
     setState(() {
-      _stage = _onboardingComplete ? _LaunchStage.ready : _LaunchStage.onboarding;
+      if (!_onboardingComplete) {
+        _stage = _LaunchStage.onboarding;
+      } else if (!_isSignedIn) {
+        _stage = _LaunchStage.login;
+      } else {
+        _stage = _LaunchStage.ready;
+      }
     });
   }
 
@@ -58,7 +72,29 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     _onboardingComplete = true;
     AppPreferences.setOnboardingComplete(true);
     if (!mounted) return;
-    setState(() => _stage = _LaunchStage.ready);
+    setState(() {
+      _stage = _isSignedIn ? _LaunchStage.ready : _LaunchStage.login;
+    });
+  }
+
+  void _handleAuthenticated(String email) {
+    if (!mounted) return;
+    setState(() {
+      _isSignedIn = true;
+      _userEmail = email;
+      _selectedIndex = 0;
+      _stage = _LaunchStage.ready;
+    });
+  }
+
+  Future<void> _handleSignOut() async {
+    await AuthService.signOut();
+    if (!mounted) return;
+    setState(() {
+      _isSignedIn = false;
+      _userEmail = null;
+      _stage = _LaunchStage.login;
+    });
   }
 
   void _replaySplash() {
@@ -88,6 +124,8 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         onThemeModeChanged: _setThemeMode,
         onPreviewSplash: _replaySplash,
         onPreviewOnboarding: _replayOnboarding,
+        userEmail: _userEmail,
+        onSignOut: _handleSignOut,
       ),
     ];
 
@@ -130,6 +168,10 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
       _LaunchStage.onboarding => OnboardingScreen(
           key: const ValueKey('onboarding'),
           onComplete: _completeOnboarding,
+        ),
+      _LaunchStage.login => LoginScreen(
+          key: const ValueKey('login'),
+          onAuthenticated: _handleAuthenticated,
         ),
       _LaunchStage.ready => mainShell,
     };

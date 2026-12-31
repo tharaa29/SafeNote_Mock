@@ -9,12 +9,16 @@ class SettingsScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onPreviewSplash,
     required this.onPreviewOnboarding,
+    this.userEmail,
+    required this.onSignOut,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onPreviewSplash;
   final VoidCallback onPreviewOnboarding;
+  final String? userEmail;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +166,50 @@ class SettingsScreen extends StatelessWidget {
                   onTap: onPreviewOnboarding,
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Account',
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.person_rounded, color: colors.primary),
+              ),
+              title: Text(
+                userEmail ?? 'Local Account',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
+              ),
+              subtitle: Text(
+                'Signed in on this device',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              trailing: TextButton.icon(
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Sign Out'),
+              ),
             ),
           ),
         ],
