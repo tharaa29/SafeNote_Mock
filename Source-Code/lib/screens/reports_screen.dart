@@ -2,12 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
 import '../models/incident_category.dart';
-import '../utils/date_time_utils.dart';
-import '../widgets/category_badge.dart';
+import '../widgets/incident_card.dart';
+import '../widgets/incident_details_sheet.dart';
 import '../widgets/incident_status_widgets.dart';
-import '../widgets/photo_attachment_section.dart';
 
-/// Displays all tracked SafeNote incidents with status, category, and severity filtering.
+enum _IncidentSort {
+  newest('Newest'),
+  oldest('Oldest'),
+  priority('Priority');
+
+  const _IncidentSort(this.label);
+  final String label;
+}
+
+/// Displays all submitted SafeNote incident reports in organized cards
+/// with status, category, priority filters, sorting, and tap-to-view details.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({
     super.key,
@@ -26,13 +35,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
   IncidentStatus? _selectedStatus;
   IncidentCategory? _selectedCategory;
   IncidentSeverity? _selectedSeverity;
+  _IncidentSort _sort = _IncidentSort.newest;
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+  int _severityRank(IncidentSeverity severity) => switch (severity) {
+        IncidentSeverity.critical => 4,
+        IncidentSeverity.high => 3,
+        IncidentSeverity.medium => 2,
+        IncidentSeverity.low => 1,
+      };
 
-    final filtered = widget.incidents.where((incident) {
+  List<Incident> _filteredAndSorted() {
+    final list = widget.incidents.where((incident) {
       final matchesStatus =
           _selectedStatus == null || incident.status == _selectedStatus;
       final matchesCategory = _selectedCategory == null ||
@@ -42,6 +55,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
       return matchesStatus && matchesCategory && matchesSeverity;
     }).toList();
 
+    switch (_sort) {
+      case _IncidentSort.newest:
+        list.sort((a, b) => (b.occurredAt ?? b.createdAt)
+            .compareTo(a.occurredAt ?? a.createdAt));
+      case _IncidentSort.oldest:
+        list.sort((a, b) => (a.occurredAt ?? a.createdAt)
+            .compareTo(b.occurredAt ?? b.createdAt));
+      case _IncidentSort.priority:
+        list.sort((a, b) {
+          final bySeverity = _severityRank(b.severity).compareTo(_severityRank(a.severity));
+          if (bySeverity != 0) return bySeverity;
+          return (b.occurredAt ?? b.createdAt).compareTo(a.occurredAt ?? a.createdAt);
+        });
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final filtered = _filteredAndSorted();
     final hasFilters = _selectedStatus != null ||
         _selectedCategory != null ||
         _selectedSeverity != null;
@@ -55,11 +90,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.lock_rounded,
-                  size: 11,
-                  color: colors.primary,
-                ),
+                Icon(Icons.lock_rounded, size: 11, color: colors.primary),
                 const SizedBox(width: 4),
                 Text(
                   'Encrypted local database',
@@ -153,7 +184,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // Severity priority filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(
               children: [
                 _FilterPill(
@@ -180,6 +211,53 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ],
             ),
           ),
+
+          // Count & sort bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 12, 6),
+            child: Row(
+              children: [
+                Text(
+                  'Showing ${filtered.length} of ${widget.incidents.length} report${widget.incidents.length == 1 ? '' : 's'}',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                PopupMenuButton<_IncidentSort>(
+                  initialValue: _sort,
+                  onSelected: (value) => setState(() => _sort = value),
+                  itemBuilder: (context) => _IncidentSort.values
+                      .map(
+                        (option) => PopupMenuItem<_IncidentSort>(
+                          value: option,
+                          child: Text(option.label),
+                        ),
+                      )
+                      .toList(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.sort_rounded, size: 17, color: colors.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          _sort.label,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -226,112 +304,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final incident = filtered[index];
-
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    incident.id,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: CategoryBadge(
-                                        categoryLabel: incident.category,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  IncidentStatusBadge(status: incident.status),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                incident.title,
-                                style: textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                incident.description,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.35,
-                                ),
-                              ),
-                              IncidentPhotoStrip(photos: incident.photos),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Icon(
-                                    incident.hasCoordinates
-                                        ? Icons.gps_fixed_rounded
-                                        : Icons.location_on_outlined,
-                                    size: 14,
-                                    color: incident.hasCoordinates
-                                        ? colors.primary
-                                        : colors.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      incident.hasCoordinates
-                                          ? '${incident.location} · GPS'
-                                          : incident.location,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: incident.hasCoordinates
-                                            ? colors.primary
-                                            : colors.onSurfaceVariant,
-                                        fontWeight: incident.hasCoordinates
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                      ),
-                                    ),
-                                  ),
-                                  IncidentSeverityBadge(
-                                    severity: incident.severity,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 13,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    DateTimeUtils.formatDateTime(
-                                      incident.occurredAt ?? incident.createdAt,
-                                    ),
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                      return IncidentCard(
+                        incident: incident,
+                        onTap: () => showIncidentDetailsSheet(
+                          context,
+                          incident: incident,
                         ),
                       );
                     },

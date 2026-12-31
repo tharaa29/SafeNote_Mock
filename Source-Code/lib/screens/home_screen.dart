@@ -4,10 +4,9 @@ import '../models/incident.dart';
 import '../models/user_profile.dart';
 import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
-import '../utils/date_time_utils.dart';
-import '../widgets/category_badge.dart';
+import '../widgets/incident_card.dart';
+import '../widgets/incident_details_sheet.dart';
 import '../widgets/incident_status_widgets.dart';
-import '../widgets/photo_attachment_section.dart';
 import '../widgets/safenote_logo.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -392,125 +391,18 @@ class _HomeScreenState extends State<HomeScreen> {
           else
             ...filteredIncidents.map(
               (incident) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _IncidentPreviewCard(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: IncidentCard(
                   incident: incident,
-                  timeLabel: DateTimeUtils.formatRelative(
-                    incident.occurredAt ?? incident.createdAt,
+                  useRelativeTime: true,
+                  onTap: () => showIncidentDetailsSheet(
+                    context,
+                    incident: incident,
                   ),
                 ),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _IncidentPreviewCard extends StatelessWidget {
-  const _IncidentPreviewCard({
-    required this.incident,
-    required this.timeLabel,
-  });
-
-  final Incident incident;
-  final String timeLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final statusColor = IncidentPalette.forStatus(incident.status);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  incident.id,
-                  style: textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colors.primary,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: CategoryBadge(categoryLabel: incident.category),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IncidentStatusBadge(status: incident.status),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              incident.title,
-              style: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              incident.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.35,
-              ),
-            ),
-            IncidentPhotoStrip(photos: incident.photos),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(
-                  incident.hasCoordinates
-                      ? Icons.gps_fixed_rounded
-                      : Icons.location_on_outlined,
-                  size: 14,
-                  color: incident.hasCoordinates
-                      ? colors.primary
-                      : colors.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    incident.hasCoordinates
-                        ? '${incident.location} · GPS'
-                        : incident.location,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: incident.hasCoordinates
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                      fontWeight: incident.hasCoordinates
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
-                  ),
-                ),
-                IncidentSeverityBadge(severity: incident.severity),
-                const SizedBox(width: 8),
-                Text(
-                  timeLabel,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: statusColor.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

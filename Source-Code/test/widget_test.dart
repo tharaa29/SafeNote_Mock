@@ -18,6 +18,7 @@ import 'package:safenote/services/incident_database.dart';
 import 'package:safenote/services/incident_service.dart';
 import 'package:safenote/utils/crypto_utils.dart';
 import 'package:safenote/utils/date_time_utils.dart';
+import 'package:safenote/widgets/incident_card.dart';
 
 void main() {
   testWidgets('SafeNote launches with splash screen logo and tagline', (tester) async {
@@ -199,6 +200,28 @@ void main() {
 
     final tampered = '${envelope.substring(0, envelope.length - 1)}${envelope.endsWith('0') ? '1' : '0'}';
     expect(() => CryptoUtils.decryptText(tampered, key), throwsFormatException);
+  });
+
+  testWidgets('IncidentCard displays report metadata and opens details on tap', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppPreferences.onboardingCompleteKey: true,
+      'safenote_auth_signed_in': true,
+      'safenote_auth_email': 'alice@safenote.app',
+    });
+    await tester.pumpWidget(const SafeNoteApp());
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(IncidentCard), findsWidgets);
+    expect(find.text('Showing 6 of 6 reports'), findsOneWidget);
+
+    await tester.tap(find.text('Suspicious login attempt flagged'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reported by'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
   });
 
   testWidgets('IncidentDatabase supports encrypted CRUD and integrity status', (tester) async {
