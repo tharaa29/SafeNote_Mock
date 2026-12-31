@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,10 +10,34 @@ class IncidentPhoto {
     required this.base64Data,
   });
 
+  static const int _maxCacheEntries = 24;
+  static final LinkedHashMap<String, Uint8List> _decodedCache =
+      LinkedHashMap<String, Uint8List>();
+
   final String name;
   final String base64Data;
 
-  Uint8List decodeBytes() => base64Decode(base64Data);
+  /// Decodes the base64 payload with a small LRU cache so scrolling and
+  /// rebuilds reuse the same [Uint8List] buffer and hit Flutter's image cache.
+  /// Returns an empty [Uint8List] if the data is malformed.
+  Uint8List decodeBytes() {
+    final cached = _decodedCache.remove(base64Data);
+    if (cached != null) {
+      _decodedCache[base64Data] = cached;
+      return cached;
+    }
+    Uint8List decoded;
+    try {
+      decoded = base64Decode(base64Data);
+    } on FormatException {
+      return Uint8List(0);
+    }
+    _decodedCache[base64Data] = decoded;
+    if (_decodedCache.length > _maxCacheEntries) {
+      _decodedCache.remove(_decodedCache.keys.first);
+    }
+    return decoded;
+  }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'name': name,

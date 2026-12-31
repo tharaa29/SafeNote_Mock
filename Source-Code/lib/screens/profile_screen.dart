@@ -299,21 +299,26 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       SegmentedButton<ThemeMode>(
+                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
                         segments: const [
                           ButtonSegment(
                             value: ThemeMode.light,
-                            icon: Icon(Icons.light_mode_rounded),
-                            label: Text('Light'),
+                            icon: Icon(Icons.light_mode_rounded, size: 18),
+                            label: Text('Light', maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                           ButtonSegment(
                             value: ThemeMode.dark,
-                            icon: Icon(Icons.dark_mode_rounded),
-                            label: Text('Dark'),
+                            icon: Icon(Icons.dark_mode_rounded, size: 18),
+                            label: Text('Dark', maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                           ButtonSegment(
                             value: ThemeMode.system,
-                            icon: Icon(Icons.settings_brightness_rounded),
-                            label: Text('System'),
+                            icon: Icon(Icons.settings_brightness_rounded, size: 18),
+                            label: Text('System', maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                         ],
                         selected: {themeMode},

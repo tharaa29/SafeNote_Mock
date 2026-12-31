@@ -33,7 +33,7 @@ abstract final class PhotoService {
         imageQuality: 70,
       );
       if (file == null) return const PhotoPickResult();
-      return _encodeFiles(<XFile>[file]);
+      return await _encodeFiles(<XFile>[file]);
     } catch (_) {
       return const PhotoPickResult(
         errorMessage: 'Camera is unavailable or permission was denied.',
@@ -58,7 +58,7 @@ abstract final class PhotoService {
           imageQuality: 70,
         );
         if (file == null) return const PhotoPickResult();
-        return _encodeFiles(<XFile>[file]);
+        return await _encodeFiles(<XFile>[file]);
       }
       final List<XFile> files = await _picker.pickMultiImage(
         maxWidth: 1024,
@@ -68,7 +68,7 @@ abstract final class PhotoService {
       );
       if (files.isEmpty) return const PhotoPickResult();
       final selected = files.take(remainingSlots).toList();
-      return _encodeFiles(selected);
+      return await _encodeFiles(selected);
     } catch (_) {
       return const PhotoPickResult(
         errorMessage: 'Could not open gallery. Please check permissions.',

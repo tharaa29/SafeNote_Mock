@@ -577,6 +577,8 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                           child: Image.memory(
                             photo.decodeBytes(),
                             fit: BoxFit.cover,
+                            cacheWidth: 288,
+                            gaplessPlayback: true,
                             errorBuilder: (_, _, _) => Icon(
                               Icons.broken_image_outlined,
                               color: colors.onSurfaceVariant,

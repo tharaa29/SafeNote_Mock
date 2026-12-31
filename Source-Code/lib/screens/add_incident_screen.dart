@@ -836,11 +836,20 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                   ),
                   const SizedBox(height: 8),
                   SegmentedButton<IncidentStatus>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
                     segments: IncidentStatus.values
                         .map(
                           (st) => ButtonSegment<IncidentStatus>(
                             value: st,
-                            label: Text(st.label),
+                            label: Text(
+                              st.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),

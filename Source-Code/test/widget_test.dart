@@ -114,7 +114,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    await tester.tap(find.text('Create an account'));
+    final createAccountBtn = find.text('Create an account');
+    await tester.ensureVisible(createAccountBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccountBtn);
     await tester.pumpAndSettle();
     expect(find.byType(SignupScreen), findsOneWidget);
   });
@@ -334,6 +337,10 @@ void main() {
     expect(decoded.name, 'gate.png');
     expect(decoded.base64Data, 'AQID');
     expect(decoded.decodeBytes(), <int>[1, 2, 3]);
+    expect(identical(decoded.decodeBytes(), sample.decodeBytes()), isTrue);
+
+    const malformed = IncidentPhoto(name: 'bad.png', base64Data: '!!!not-base64!!!');
+    expect(malformed.decodeBytes(), isEmpty);
   });
 
   testWidgets('Incident serializes GPS coordinates and formats them cleanly', (tester) async {
@@ -386,6 +393,13 @@ void main() {
   });
 
   testWidgets('CryptoUtils encrypts, decrypts, and rejects tampered payloads', (tester) async {
+    // FIPS 180-4 SHA-256 known-answer test for "abc"
+    final abcHash = CryptoUtils.bytesToHex(CryptoUtils.sha256Bytes('abc'.codeUnits));
+    expect(
+      abcHash,
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+
     final key = CryptoUtils.generateRandomBytes(32);
     const plaintext = '{"records":[{"id":"INC-999","title":"Vault check"}]}';
     final envelope = CryptoUtils.encryptText(plaintext, key);
@@ -393,6 +407,11 @@ void main() {
     expect(envelope.startsWith('v2:'), isTrue);
     expect(envelope.contains('Vault check'), isFalse);
     expect(CryptoUtils.decryptText(envelope, key), plaintext);
+
+    // Verify larger multi-kilobyte payload round-trips accurately
+    final largePlaintext = 'SafeNote!' * 10000;
+    final largeEnvelope = CryptoUtils.encryptText(largePlaintext, key);
+    expect(CryptoUtils.decryptText(largeEnvelope, key), largePlaintext);
 
     final tampered = '${envelope.substring(0, envelope.length - 1)}${envelope.endsWith('0') ? '1' : '0'}';
     expect(() => CryptoUtils.decryptText(tampered, key), throwsFormatException);

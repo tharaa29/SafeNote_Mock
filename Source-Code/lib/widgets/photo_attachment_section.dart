@@ -242,6 +242,8 @@ class _PhotoAttachmentSectionState extends State<PhotoAttachmentSection> {
                         child: Image.memory(
                           photo.decodeBytes(),
                           fit: BoxFit.cover,
+                          cacheWidth: 288,
+                          gaplessPlayback: true,
                           errorBuilder: (_, _, _) => Icon(
                             Icons.broken_image_outlined,
                             color: colors.onSurfaceVariant,
@@ -314,6 +316,8 @@ class IncidentPhotoStrip extends StatelessWidget {
               child: Image.memory(
                 photo.decodeBytes(),
                 fit: BoxFit.cover,
+                cacheWidth: 162,
+                gaplessPlayback: true,
                 errorBuilder: (_, _, _) => Icon(
                   Icons.broken_image_outlined,
                   size: 18,
