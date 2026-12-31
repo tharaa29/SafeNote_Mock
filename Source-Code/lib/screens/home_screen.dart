@@ -5,9 +5,9 @@ import '../models/user_profile.dart';
 import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/incident_card.dart';
-import '../widgets/incident_details_sheet.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/safenote_logo.dart';
+import 'incident_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -18,6 +18,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenAdd,
     required this.incidents,
     this.userProfile,
+    this.onUpdateIncident,
   });
 
   final bool isDarkMode;
@@ -26,6 +27,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenAdd;
   final List<Incident> incidents;
   final UserProfile? userProfile;
+  final ValueChanged<Incident>? onUpdateIncident;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -395,9 +397,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: IncidentCard(
                   incident: incident,
                   useRelativeTime: true,
-                  onTap: () => showIncidentDetailsSheet(
+                  onTap: () => openIncidentDetails(
                     context,
                     incident: incident,
+                    onUpdateIncident: widget.onUpdateIncident,
                   ),
                 ),
               ),

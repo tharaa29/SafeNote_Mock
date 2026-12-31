@@ -140,6 +140,14 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     );
   }
 
+  Future<void> _handleUpdateIncident(Incident incident) async {
+    final updated = _incidents
+        .map((item) => item.id == incident.id ? incident : item)
+        .toList();
+    setState(() => _incidents = updated);
+    await IncidentService.saveIncidents(updated);
+  }
+
   int _nextIncidentNumber() {
     var maxNumber = 100;
     for (final item in _incidents) {
@@ -173,10 +181,12 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         onOpenAdd: () => setState(() => _selectedIndex = 2),
         incidents: _incidents,
         userProfile: _userProfile,
+        onUpdateIncident: _handleUpdateIncident,
       ),
       ReportsScreen(
         incidents: _incidents,
         onAddPressed: () => setState(() => _selectedIndex = 2),
+        onUpdateIncident: _handleUpdateIncident,
       ),
       AddIncidentScreen(
         nextIncidentNumber: _nextIncidentNumber(),

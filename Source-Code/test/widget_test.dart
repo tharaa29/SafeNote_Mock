@@ -6,6 +6,7 @@ import 'package:safenote/app.dart';
 import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
+import 'package:safenote/screens/incident_details_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
 import 'package:safenote/screens/onboarding_screen.dart';
 import 'package:safenote/screens/profile_screen.dart';
@@ -220,8 +221,15 @@ void main() {
 
     await tester.tap(find.text('Suspicious login attempt flagged'));
     await tester.pumpAndSettle();
-    expect(find.text('Reported by'), findsOneWidget);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.byType(IncidentDetailsScreen), findsOneWidget);
+    expect(find.byTooltip('Copy incident summary'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Reporter & confidentiality'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Timeline'), findsOneWidget);
+    expect(find.text('Reporter & confidentiality'), findsOneWidget);
   });
 
   testWidgets('IncidentDatabase supports encrypted CRUD and integrity status', (tester) async {

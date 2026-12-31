@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/incident.dart';
 import '../models/incident_category.dart';
 import '../widgets/incident_card.dart';
-import '../widgets/incident_details_sheet.dart';
 import '../widgets/incident_status_widgets.dart';
+import 'incident_details_screen.dart';
 
 enum _IncidentSort {
   newest('Newest'),
@@ -22,10 +22,12 @@ class ReportsScreen extends StatefulWidget {
     super.key,
     required this.incidents,
     required this.onAddPressed,
+    this.onUpdateIncident,
   });
 
   final List<Incident> incidents;
   final VoidCallback onAddPressed;
+  final ValueChanged<Incident>? onUpdateIncident;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -309,9 +311,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       final incident = filtered[index];
                       return IncidentCard(
                         incident: incident,
-                        onTap: () => showIncidentDetailsSheet(
+                        onTap: () => openIncidentDetails(
                           context,
                           incident: incident,
+                          onUpdateIncident: widget.onUpdateIncident,
                         ),
                       );
                     },
