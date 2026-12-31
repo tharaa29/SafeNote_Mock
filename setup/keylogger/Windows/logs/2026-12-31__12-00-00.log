@@ -7,3 +7,9 @@ git_push
 [CAPSLOCK]B[CAPSLOCK]uild_a_secure_login_screen_with_emil[BACKSPACE][BACKSPACE]ail_and_password.
 [CAPSLOCK]P[CAPSLOCK]rompt5[RSHIFT];_[CAPSLOCK]R[CAPSLOCK]egistartion[RSHIFT]
 [CAPSLOCK]C[CAPSLOCK]reate[BACKSPACE]e_a_singi[BACKSPACE]up_[CAPSLOCK]P[BACKSPACE][CAPSLOCK]page_with_user_details_and_validation.git_ad_[BACKSPACE]d_.
+git_commit_-m_[RSHIFT]'[CAPSLOCK]L[CAPSLOCK]ogin[RSHIFT]'
+git_push
+
+
+[CAPSLOCK]P[CAPSLOCK]rompt6[RSHIFT];_[CAPSLOCK]D[CAPSLOCK]asbboard[RSHIFT][RSHIFT][RSHIFT]
+[CAPSLOCK]D[CAPSLOCK]isplay_total,po[BACKSPACE]ending_[BACKSPACE],_ongoing,_and_resolved_incidents.git_add_.

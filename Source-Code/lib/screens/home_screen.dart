@@ -1,26 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/incident.dart';
+import '../models/user_profile.dart';
+import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/incident_status_widgets.dart';
 import '../widgets/safenote_logo.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.isDarkMode,
     required this.onToggleTheme,
     required this.onOpenNotes,
     required this.onOpenVault,
+    required this.incidents,
+    this.userProfile,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final VoidCallback onOpenNotes;
   final VoidCallback onOpenVault;
+  final List<Incident> incidents;
+  final UserProfile? userProfile;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  IncidentStatus? _statusFilter;
+
+  void _selectFilter(IncidentStatus? status) {
+    setState(() {
+      _statusFilter = _statusFilter == status ? null : status;
+    });
+  }
+
+  String _formatRelativeTime(DateTime timestamp) {
+    final diff = DateTime.now().difference(timestamp);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final counts = IncidentCounts.fromList(widget.incidents);
+
+    final filteredIncidents = _statusFilter == null
+        ? widget.incidents
+        : widget.incidents.where((item) => item.status == _statusFilter).toList();
+
+    final firstName = widget.userProfile?.firstName ?? '';
+    final subtitle = firstName.isNotEmpty
+        ? 'Welcome back, $firstName'
+        : 'Incident tracking & secure notes';
 
     return SafeArea(
       child: ListView(
@@ -28,33 +67,41 @@ class HomeScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: SafeNoteBrandHeader(
-                  logoSize: 48,
-                  subtitle: 'Secure notes, effortlessly organized',
+                  logoSize: 46,
+                  subtitle: subtitle,
                 ),
               ),
               IconButton.filledTonal(
-                onPressed: onToggleTheme,
-                tooltip: isDarkMode ? 'Switch to light theme' : 'Switch to dark theme',
+                onPressed: widget.onToggleTheme,
+                tooltip: widget.isDarkMode
+                    ? 'Switch to light theme'
+                    : 'Switch to dark theme',
                 style: IconButton.styleFrom(
                   backgroundColor: colors.primaryContainer,
                   foregroundColor: colors.onPrimaryContainer,
                 ),
-                icon: Icon(isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+                icon: Icon(
+                  widget.isDarkMode
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+
+          // Hero overview banner
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               gradient: AppTheme.brandGradient,
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.25),
-                  blurRadius: 24,
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.24),
+                  blurRadius: 22,
                   offset: const Offset(0, 10),
                 ),
               ],
@@ -69,15 +116,21 @@ class HomeScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.28),
+                        ),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_user_rounded, color: Colors.white, size: 14),
+                          Icon(
+                            Icons.dashboard_rounded,
+                            color: Colors.white,
+                            size: 14,
+                          ),
                           SizedBox(width: 6),
                           Text(
-                            'PRIVATE WORKSPACE',
+                            'INCIDENT DASHBOARD',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -88,211 +141,352 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const Spacer(),
+                    Text(
+                      '${(counts.resolutionRate * 100).round()}% done',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Keep your thoughts clear, safe & always close.',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${counts.total}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        height: 1.0,
+                        letterSpacing: -1.0,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Text(
+                        'Total Incidents',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
-                  'A calm blue-white notebook designed for focus, privacy, and speed.',
+                  '${counts.pending} pending · ${counts.ongoing} ongoing · ${counts.resolved} resolved',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    fontSize: 14,
-                    height: 1.4,
+                    color: Colors.white.withValues(alpha: 0.86),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
                     FilledButton.icon(
-                      onPressed: onOpenNotes,
+                      onPressed: widget.onOpenNotes,
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: AppTheme.primaryBlue,
                       ),
-                      icon: const Icon(Icons.edit_note_rounded),
+                      icon: const Icon(Icons.note_alt_rounded, size: 18),
                       label: const Text('Open Notes'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: onOpenVault,
+                      onPressed: widget.onOpenVault,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.65)),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.65),
+                        ),
                       ),
-                      icon: const Icon(Icons.lock_outline_rounded),
-                      label: const Text('Protected Vault'),
+                      icon: const Icon(Icons.shield_outlined, size: 18),
+                      label: const Text('Vault'),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            'Built for trust',
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const _FeatureHighlightCard(
-            icon: Icons.offline_pin_rounded,
-            title: 'Offline-first design',
-            description: 'Access and organize your notes instantly, even without a connection.',
-          ),
-          const SizedBox(height: 10),
-          const _FeatureHighlightCard(
-            icon: Icons.shield_rounded,
-            title: 'Dedicated SafeNote Vault',
-            description: 'Keep sensitive notes separated in a protected, lock-ready space.',
-          ),
-          const SizedBox(height: 10),
-          const _FeatureHighlightCard(
-            icon: Icons.palette_rounded,
-            title: 'Signature Blue-White Theme',
-            description: 'High-contrast typography and calm blue surfaces built for comfortable reading.',
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Brand palette',
-            style: textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Row(
+
+          const SizedBox(height: 22),
+
+          // Section header
+          Row(
             children: [
-              Expanded(child: _PaletteSwatch(name: 'Deep Navy', hex: '#0D47A1', color: AppTheme.deepNavy)),
-              SizedBox(width: 10),
-              Expanded(child: _PaletteSwatch(name: 'Safe Blue', hex: '#1565C0', color: AppTheme.primaryBlue)),
-              SizedBox(width: 10),
-              Expanded(child: _PaletteSwatch(name: 'Sky Azure', hex: '#1E88E5', color: AppTheme.royalBlue)),
+              Text(
+                'Incident Overview',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Tap card to filter',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+
+          // 2x2 Incident KPI Grid
+          Row(
+            children: [
+              Expanded(
+                child: IncidentStatCard(
+                  label: 'Total',
+                  count: counts.total,
+                  subtitle: 'All incidents',
+                  icon: Icons.assignment_rounded,
+                  accentColor: IncidentPalette.total,
+                  isSelected: _statusFilter == null,
+                  onTap: () => setState(() => _statusFilter = null),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: IncidentStatCard(
+                  label: 'Pending',
+                  count: counts.pending,
+                  subtitle: 'Awaiting review',
+                  icon: Icons.schedule_rounded,
+                  accentColor: IncidentPalette.pending,
+                  isSelected: _statusFilter == IncidentStatus.pending,
+                  onTap: () => _selectFilter(IncidentStatus.pending),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: IncidentStatCard(
+                  label: 'Ongoing',
+                  count: counts.ongoing,
+                  subtitle: 'In progress',
+                  icon: Icons.autorenew_rounded,
+                  accentColor: IncidentPalette.ongoing,
+                  isSelected: _statusFilter == IncidentStatus.ongoing,
+                  onTap: () => _selectFilter(IncidentStatus.ongoing),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: IncidentStatCard(
+                  label: 'Resolved',
+                  count: counts.resolved,
+                  subtitle: 'Completed cases',
+                  icon: Icons.check_circle_rounded,
+                  accentColor: IncidentPalette.resolved,
+                  isSelected: _statusFilter == IncidentStatus.resolved,
+                  onTap: () => _selectFilter(IncidentStatus.resolved),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          // Proportional status distribution bar
+          IncidentDistributionBar(counts: counts),
+
+          const SizedBox(height: 22),
+
+          // Recent incidents list
+          Row(
+            children: [
+              Text(
+                _statusFilter == null
+                    ? 'Recent Incidents'
+                    : '${_statusFilter!.label} Incidents',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
+              ),
+              const Spacer(),
+              if (_statusFilter != null)
+                TextButton(
+                  onPressed: () => setState(() => _statusFilter = null),
+                  child: const Text('Show all'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          if (filteredIncidents.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.inbox_rounded,
+                      size: 36,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No incidents in this category',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ...filteredIncidents.map(
+              (incident) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _IncidentPreviewCard(
+                  incident: incident,
+                  timeLabel: _formatRelativeTime(incident.createdAt),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _FeatureHighlightCard extends StatelessWidget {
-  const _FeatureHighlightCard({
-    required this.icon,
-    required this.title,
-    required this.description,
+class _IncidentPreviewCard extends StatelessWidget {
+  const _IncidentPreviewCard({
+    required this.incident,
+    required this.timeLabel,
   });
 
-  final IconData icon;
-  final String title;
-  final String description;
+  final Incident incident;
+  final String timeLabel;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final severityColor = IncidentPalette.forSeverity(incident.severity);
+    final statusColor = IncidentPalette.forStatus(incident.status);
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: colors.primary, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    description,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PaletteSwatch extends StatelessWidget {
-  const _PaletteSwatch({
-    required this.name,
-    required this.hex,
-    required this.color,
-  });
-
-  final String name;
-  final String hex;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 36,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(10),
-              ),
+            Row(
+              children: [
+                Text(
+                  incident.id,
+                  style: textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colors.primary,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.onSurfaceVariant.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    incident.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                IncidentStatusBadge(status: incident.status),
+              ],
             ),
             const SizedBox(height: 8),
             Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
+              incident.title,
+              style: textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: colors.onSurface,
               ),
             ),
+            const SizedBox(height: 4),
             Text(
-              hex,
-              style: TextStyle(
-                fontSize: 11,
+              incident.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
+                height: 1.35,
               ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    incident.location,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: severityColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  incident.severity.label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: severityColor,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  timeLabel,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: statusColor.withValues(alpha: 0.9),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

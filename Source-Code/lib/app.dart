@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'models/incident.dart';
 import 'models/user_profile.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -11,6 +12,7 @@ import 'screens/splash_screen.dart';
 import 'screens/vault_screen.dart';
 import 'services/app_preferences.dart';
 import 'services/auth_service.dart';
+import 'services/incident_service.dart';
 import 'theme/app_theme.dart';
 
 enum _LaunchStage { splash, onboarding, login, signup, ready }
@@ -29,6 +31,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
   bool _onboardingComplete = false;
   bool _isSignedIn = false;
   UserProfile? _userProfile;
+  List<Incident> _incidents = const <Incident>[];
   int _splashRunId = 0;
 
   @override
@@ -41,10 +44,14 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     final completed = await AppPreferences.isOnboardingComplete();
     final signedIn = await AuthService.isSignedIn();
     final profile = await AuthService.getUserProfile();
+    final incidents = await IncidentService.loadIncidents();
     if (!mounted) return;
-    _onboardingComplete = completed;
-    _isSignedIn = signedIn;
-    _userProfile = signedIn ? profile : null;
+    setState(() {
+      _onboardingComplete = completed;
+      _isSignedIn = signedIn;
+      _userProfile = signedIn ? profile : null;
+      _incidents = incidents;
+    });
   }
 
   void _setThemeMode(ThemeMode mode) {
@@ -134,6 +141,8 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         onToggleTheme: _toggleTheme,
         onOpenNotes: () => setState(() => _selectedIndex = 1),
         onOpenVault: () => setState(() => _selectedIndex = 2),
+        incidents: _incidents,
+        userProfile: _userProfile,
       ),
       const NotesScreen(),
       const VaultScreen(),
