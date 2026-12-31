@@ -2,10 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/notes_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/vault_screen.dart';
+import 'services/app_preferences.dart';
 import 'theme/app_theme.dart';
+
+enum _LaunchStage { splash, onboarding, ready }
 
 class SafeNoteApp extends StatefulWidget {
   const SafeNoteApp({super.key});
@@ -17,8 +21,21 @@ class SafeNoteApp extends StatefulWidget {
 class _SafeNoteAppState extends State<SafeNoteApp> {
   ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
-  bool _showSplash = true;
+  _LaunchStage _stage = _LaunchStage.splash;
+  bool _onboardingComplete = false;
   int _splashRunId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final completed = await AppPreferences.isOnboardingComplete();
+    if (!mounted) return;
+    _onboardingComplete = completed;
+  }
 
   void _setThemeMode(ThemeMode mode) {
     setState(() => _themeMode = mode);
@@ -32,14 +49,27 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
 
   void _completeSplash() {
     if (!mounted) return;
-    setState(() => _showSplash = false);
+    setState(() {
+      _stage = _onboardingComplete ? _LaunchStage.ready : _LaunchStage.onboarding;
+    });
+  }
+
+  void _completeOnboarding() {
+    _onboardingComplete = true;
+    AppPreferences.setOnboardingComplete(true);
+    if (!mounted) return;
+    setState(() => _stage = _LaunchStage.ready);
   }
 
   void _replaySplash() {
     setState(() {
       _splashRunId++;
-      _showSplash = true;
+      _stage = _LaunchStage.splash;
     });
+  }
+
+  void _replayOnboarding() {
+    setState(() => _stage = _LaunchStage.onboarding);
   }
 
   @override
@@ -57,6 +87,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
         onPreviewSplash: _replaySplash,
+        onPreviewOnboarding: _replayOnboarding,
       ),
     ];
 
@@ -91,6 +122,18 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
       ),
     );
 
+    final Widget activeScreen = switch (_stage) {
+      _LaunchStage.splash => SplashScreen(
+          key: ValueKey('splash-$_splashRunId'),
+          onComplete: _completeSplash,
+        ),
+      _LaunchStage.onboarding => OnboardingScreen(
+          key: const ValueKey('onboarding'),
+          onComplete: _completeOnboarding,
+        ),
+      _LaunchStage.ready => mainShell,
+    };
+
     return MaterialApp(
       title: 'SafeNote',
       debugShowCheckedModeBanner: false,
@@ -101,12 +144,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         duration: const Duration(milliseconds: 450),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
-        child: _showSplash
-            ? SplashScreen(
-                key: ValueKey('splash-$_splashRunId'),
-                onComplete: _completeSplash,
-              )
-            : mainShell,
+        child: activeScreen,
       ),
     );
   }
