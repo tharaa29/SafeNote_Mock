@@ -19,6 +19,7 @@ import 'package:safenote/services/incident_database.dart';
 import 'package:safenote/services/incident_service.dart';
 import 'package:safenote/utils/crypto_utils.dart';
 import 'package:safenote/utils/date_time_utils.dart';
+import 'package:safenote/utils/incident_search.dart';
 import 'package:safenote/widgets/incident_card.dart';
 
 void main() {
@@ -125,6 +126,38 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('IncidentSearch matches keywords across fields', (tester) async {
+    final seeded = IncidentService.defaultIncidents();
+    expect(IncidentSearch.filter(seeded, 'login').length, 1);
+    expect(IncidentSearch.filter(seeded, 'SERVER high').single.id, 'INC-105');
+    expect(IncidentSearch.filter(seeded, 'in progress').length, 2);
+    expect(IncidentSearch.filter(seeded, 'INC-103').single.category, 'Accident');
+    expect(IncidentSearch.filter(seeded, 'nonexistent-xyz'), isEmpty);
+  });
+
+  testWidgets('ReportsScreen filters incidents live by search keyword', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppPreferences.onboardingCompleteKey: true,
+      'safenote_auth_signed_in': true,
+      'safenote_auth_email': 'alice@safenote.app',
+    });
+    await tester.pumpWidget(const SafeNoteApp());
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'stairwell');
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 1 of 6 reports'), findsOneWidget);
+    expect(find.text('Minor slip near west stairwell'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 6 of 6 reports'), findsOneWidget);
   });
 
   testWidgets('IncidentStatus supports Pending, In Progress, Resolved and history', (tester) async {

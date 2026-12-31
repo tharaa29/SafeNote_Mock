@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
 import '../models/incident_category.dart';
+import '../utils/incident_search.dart';
 import '../widgets/incident_card.dart';
+import '../widgets/incident_search_bar.dart';
 import '../widgets/incident_status_widgets.dart';
 import 'incident_details_screen.dart';
 
@@ -36,10 +38,33 @@ class ReportsScreen extends StatefulWidget {
 }
 
 class _ReportsScreenState extends State<ReportsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   IncidentStatus? _selectedStatus;
   IncidentCategory? _selectedCategory;
   IncidentSeverity? _selectedSeverity;
   _IncidentSort _sort = _IncidentSort.newest;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
+  void _resetAll() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedStatus = null;
+      _selectedCategory = null;
+      _selectedSeverity = null;
+    });
+  }
 
   int _severityRank(IncidentSeverity severity) => switch (severity) {
         IncidentSeverity.critical => 4,
@@ -50,13 +75,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Incident> _filteredAndSorted() {
     final list = widget.incidents.where((incident) {
+      final matchesQuery = IncidentSearch.matches(incident, _searchQuery);
       final matchesStatus =
           _selectedStatus == null || incident.status == _selectedStatus;
       final matchesCategory = _selectedCategory == null ||
           IncidentCategory.fromLabel(incident.category) == _selectedCategory;
       final matchesSeverity =
           _selectedSeverity == null || incident.severity == _selectedSeverity;
-      return matchesStatus && matchesCategory && matchesSeverity;
+      return matchesQuery && matchesStatus && matchesCategory && matchesSeverity;
     }).toList();
 
     switch (_sort) {
@@ -81,7 +107,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final filtered = _filteredAndSorted();
-    final hasFilters = _selectedStatus != null ||
+    final hasFilters = _searchQuery.trim().isNotEmpty ||
+        _selectedStatus != null ||
         _selectedCategory != null ||
         _selectedSeverity != null;
 
@@ -111,11 +138,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         actions: [
           if (hasFilters)
             TextButton(
-              onPressed: () => setState(() {
-                _selectedStatus = null;
-                _selectedCategory = null;
-                _selectedSeverity = null;
-              }),
+              onPressed: _resetAll,
               child: const Text('Reset'),
             ),
           IconButton(
@@ -127,6 +150,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
       body: Column(
         children: [
+          // Keyword search bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+            child: IncidentSearchBar(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              onClear: _clearSearch,
+            ),
+          ),
           // Status filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -291,14 +323,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                hasFilters
-                                    ? 'Try clearing filters or log a new incident report.'
-                                    : 'Tap Add to log a new incident report.',
+                                _searchQuery.trim().isNotEmpty
+                                    ? 'No reports match "${_searchQuery.trim()}"'
+                                    : (hasFilters
+                                        ? 'Try clearing filters or log a new incident report.'
+                                        : 'Tap Add to log a new incident report.'),
                                 textAlign: TextAlign.center,
                                 style: textTheme.bodyMedium?.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
+                              if (hasFilters) ...[
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: _resetAll,
+                                  icon: const Icon(Icons.refresh_rounded, size: 17),
+                                  label: const Text('Clear search & filters'),
+                                ),
+                              ],
                             ],
                           ),
                         ),

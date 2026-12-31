@@ -78,6 +78,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   subtitle: subtitle,
                 ),
               ),
+              IconButton(
+                onPressed: widget.onOpenReports,
+                tooltip: 'Search incidents',
+                icon: const Icon(Icons.search_rounded),
+              ),
+              const SizedBox(width: 4),
               IconButton.filledTonal(
                 onPressed: widget.onToggleTheme,
                 tooltip: widget.isDarkMode
