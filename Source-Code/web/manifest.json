@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "SafeNote",
+    "short_name": "SafeNote",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F9FF",
+    "theme_color": "#1565C0",
+    "description": "SafeNote — Secure, modern note-taking app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
