@@ -148,6 +148,33 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     await IncidentService.saveIncidents(updated);
   }
 
+  Future<void> _handleDeleteIncident(String id) async {
+    final index = _incidents.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final removed = _incidents[index];
+    final updated = List<Incident>.from(_incidents)..removeAt(index);
+    setState(() => _incidents = updated);
+    await IncidentService.saveIncidents(updated);
+
+    _messengerKey.currentState?.clearSnackBars();
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text('${removed.id} deleted'),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            final restored = List<Incident>.from(_incidents);
+            final insertAt = index.clamp(0, restored.length);
+            restored.insert(insertAt, removed);
+            setState(() => _incidents = restored);
+            IncidentService.saveIncidents(restored);
+          },
+        ),
+      ),
+    );
+  }
+
   int _nextIncidentNumber() {
     var maxNumber = 100;
     for (final item in _incidents) {
@@ -182,11 +209,13 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         incidents: _incidents,
         userProfile: _userProfile,
         onUpdateIncident: _handleUpdateIncident,
+        onDeleteIncident: _handleDeleteIncident,
       ),
       ReportsScreen(
         incidents: _incidents,
         onAddPressed: () => setState(() => _selectedIndex = 2),
         onUpdateIncident: _handleUpdateIncident,
+        onDeleteIncident: _handleDeleteIncident,
       ),
       AddIncidentScreen(
         nextIncidentNumber: _nextIncidentNumber(),

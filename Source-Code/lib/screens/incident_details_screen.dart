@@ -6,18 +6,74 @@ import '../theme/app_theme.dart';
 import '../utils/date_time_utils.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
+import 'add_incident_screen.dart';
+
+/// Opens a confirmation dialog before deleting an [Incident].
+Future<bool> confirmDeleteIncident(
+  BuildContext context, {
+  required Incident incident,
+}) async {
+  final colors = Theme.of(context).colorScheme;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: Icon(Icons.delete_outline_rounded, color: colors.error, size: 32),
+      title: Text('Delete ${incident.id}?'),
+      content: Text(
+        'Permanently remove "${incident.title}" from your encrypted local database?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.error,
+            foregroundColor: colors.onError,
+          ),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
+/// Opens [AddIncidentScreen] prefilled to edit an existing [Incident].
+Future<void> openEditIncident(
+  BuildContext context, {
+  required Incident incident,
+  required ValueChanged<Incident> onUpdateIncident,
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (editContext) => AddIncidentScreen(
+        nextIncidentNumber: 0,
+        existingIncident: incident,
+        onSubmitIncident: (updated) {
+          onUpdateIncident(updated);
+          Navigator.of(editContext).pop();
+        },
+      ),
+    ),
+  );
+}
 
 /// Opens the full-page [IncidentDetailsScreen] for an [Incident].
 Future<void> openIncidentDetails(
   BuildContext context, {
   required Incident incident,
   ValueChanged<Incident>? onUpdateIncident,
+  ValueChanged<String>? onDeleteIncident,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => IncidentDetailsScreen(
         incident: incident,
         onUpdateIncident: onUpdateIncident,
+        onDeleteIncident: onDeleteIncident,
       ),
     ),
   );
@@ -30,10 +86,12 @@ class IncidentDetailsScreen extends StatefulWidget {
     super.key,
     required this.incident,
     this.onUpdateIncident,
+    this.onDeleteIncident,
   });
 
   final Incident incident;
   final ValueChanged<Incident>? onUpdateIncident;
+  final ValueChanged<String>? onDeleteIncident;
 
   @override
   State<IncidentDetailsScreen> createState() => _IncidentDetailsScreenState();
@@ -62,6 +120,35 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _editIncident() async {
+    if (widget.onUpdateIncident == null) return;
+    await openEditIncident(
+      context,
+      incident: _incident,
+      onUpdateIncident: (updated) {
+        widget.onUpdateIncident!(updated);
+        if (mounted) {
+          setState(() => _incident = updated);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${updated.id} updated'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  Future<void> _deleteIncident() async {
+    if (widget.onDeleteIncident == null) return;
+    final confirmed = await confirmDeleteIncident(context, incident: _incident);
+    if (!confirmed || !mounted) return;
+    final id = _incident.id;
+    Navigator.of(context).pop();
+    widget.onDeleteIncident!(id);
   }
 
   Future<void> _copySummary() async {
@@ -161,6 +248,18 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
       appBar: AppBar(
         title: Text(_incident.id),
         actions: [
+          if (widget.onUpdateIncident != null)
+            IconButton(
+              onPressed: _editIncident,
+              tooltip: 'Edit incident',
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          if (widget.onDeleteIncident != null)
+            IconButton(
+              onPressed: _deleteIncident,
+              tooltip: 'Delete incident',
+              icon: Icon(Icons.delete_outline_rounded, color: colors.error),
+            ),
           IconButton(
             onPressed: _copySummary,
             tooltip: 'Copy incident summary',
@@ -487,6 +586,38 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
             icon: const Icon(Icons.copy_rounded, size: 18),
             label: const Text('Copy Full Report Summary'),
           ),
+          if (widget.onUpdateIncident != null || widget.onDeleteIncident != null) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (widget.onUpdateIncident != null)
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _editIncident,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      label: const Text('Edit Report'),
+                    ),
+                  ),
+                if (widget.onUpdateIncident != null &&
+                    widget.onDeleteIncident != null)
+                  const SizedBox(width: 12),
+                if (widget.onDeleteIncident != null)
+                  OutlinedButton.icon(
+                    onPressed: _deleteIncident,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.error,
+                      side: BorderSide(color: colors.error.withValues(alpha: 0.6)),
+                      minimumSize: const Size(120, 48),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Delete'),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

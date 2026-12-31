@@ -223,6 +223,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(IncidentDetailsScreen), findsOneWidget);
     expect(find.byTooltip('Copy incident summary'), findsOneWidget);
+    expect(find.byTooltip('Edit incident'), findsOneWidget);
+    expect(find.byTooltip('Delete incident'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Reporter & confidentiality'),
       200,
@@ -230,6 +232,47 @@ void main() {
     );
     expect(find.text('Timeline'), findsOneWidget);
     expect(find.text('Reporter & confidentiality'), findsOneWidget);
+  });
+
+  testWidgets('Users can edit and delete an incident from details screen', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppPreferences.onboardingCompleteKey: true,
+      'safenote_auth_signed_in': true,
+      'safenote_auth_email': 'alice@safenote.app',
+    });
+    await tester.pumpWidget(const SafeNoteApp());
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+
+    // Edit INC-101
+    await tester.tap(find.text('Suspicious login attempt flagged'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit incident'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Incident'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'Updated login alert',
+    );
+    final saveBtn = find.widgetWithText(FilledButton, 'Save Changes');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Updated login alert'), findsOneWidget);
+
+    // Delete INC-101 with confirmation
+    await tester.tap(find.byTooltip('Delete incident'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Updated login alert'), findsNothing);
+    expect(find.text('Showing 5 of 5 reports'), findsOneWidget);
   });
 
   testWidgets('IncidentDatabase supports encrypted CRUD and integrity status', (tester) async {

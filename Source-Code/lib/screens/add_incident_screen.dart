@@ -9,18 +9,22 @@ import '../utils/date_time_utils.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/photo_attachment_section.dart';
 
-/// Comprehensive blue-white form for reporting new SafeNote incidents.
+/// Comprehensive blue-white form for reporting new or editing existing SafeNote incidents.
 class AddIncidentScreen extends StatefulWidget {
   const AddIncidentScreen({
     super.key,
     required this.nextIncidentNumber,
     required this.onSubmitIncident,
     this.userProfile,
+    this.existingIncident,
   });
 
   final int nextIncidentNumber;
   final ValueChanged<Incident> onSubmitIncident;
   final UserProfile? userProfile;
+  final Incident? existingIncident;
+
+  bool get isEditing => existingIncident != null;
 
   @override
   State<AddIncidentScreen> createState() => _AddIncidentScreenState();
@@ -55,13 +59,39 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
   @override
   void initState() {
     super.initState();
-    _prefillReporter();
+    final existing = widget.existingIncident;
+    if (existing != null) {
+      _titleController.text = existing.title;
+      _locationController.text = existing.location;
+      _descriptionController.text = existing.description;
+      _evidenceController.text = existing.evidenceNote;
+      _reporterController.text = existing.reportedBy;
+      _phoneController.text = existing.contactPhone;
+
+      final resolvedCategory = IncidentCategory.fromLabel(existing.category);
+      _category = resolvedCategory;
+      if (resolvedCategory == IncidentCategory.other &&
+          existing.category.trim().toLowerCase() != 'other' &&
+          existing.category.trim().toLowerCase() != 'general') {
+        _customCategoryController.text = existing.category.trim();
+      }
+      _severity = existing.severity;
+      _status = existing.status;
+      _occurredAt = existing.occurredAt ?? existing.createdAt;
+      _autoTimestamp = false;
+      _isAnonymous = existing.isAnonymous;
+      _photos = List<IncidentPhoto>.from(existing.photos);
+      _latitude = existing.latitude;
+      _longitude = existing.longitude;
+    } else {
+      _prefillReporter();
+    }
   }
 
   @override
   void didUpdateWidget(covariant AddIncidentScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userProfile != widget.userProfile) {
+    if (!widget.isEditing && oldWidget.userProfile != widget.userProfile) {
       if (_reporterController.text.isEmpty) {
         _reporterController.text = widget.userProfile?.displayName ?? '';
       }
@@ -247,15 +277,17 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
             : _category.label;
 
     final recordedNow = DateTime.now();
+    final existing = widget.existingIncident;
     final incident = Incident(
-      id: 'INC-${widget.nextIncidentNumber}',
+      id: existing?.id ?? 'INC-${widget.nextIncidentNumber}',
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       category: categoryLabel,
       location: _locationController.text.trim(),
       status: _status,
       severity: _severity,
-      createdAt: recordedNow,
+      createdAt: existing?.createdAt ?? recordedNow,
+      updatedAt: existing != null ? recordedNow : null,
       occurredAt: _autoTimestamp ? recordedNow : _occurredAt,
       reportedBy: _isAnonymous ? '' : _reporterController.text.trim(),
       contactPhone: _isAnonymous ? '' : _phoneController.text.trim(),
@@ -267,7 +299,9 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     );
 
     widget.onSubmitIncident(incident);
-    _resetForm();
+    if (!widget.isEditing) {
+      _resetForm();
+    }
   }
 
   @override
@@ -276,15 +310,18 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     final textTheme = Theme.of(context).textTheme;
     final severityColor = IncidentPalette.forSeverity(_severity);
 
+    final reportIdLabel = widget.existingIncident?.id ?? 'INC-${widget.nextIncidentNumber}';
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Report Incident'),
+        title: Text(widget.isEditing ? 'Edit Incident' : 'Report Incident'),
         actions: [
-          TextButton.icon(
-            onPressed: _confirmClear,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Clear'),
-          ),
+          if (!widget.isEditing)
+            TextButton.icon(
+              onPressed: _confirmClear,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Clear'),
+            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -329,7 +366,9 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'New Incident Report',
+                            widget.isEditing
+                                ? 'Update Incident Report'
+                                : 'New Incident Report',
                             style: textTheme.titleMedium?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
@@ -337,7 +376,9 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Saved locally & synced to your Dashboard',
+                            widget.isEditing
+                                ? 'Changes are re-encrypted and saved locally'
+                                : 'Saved locally & synced to your Dashboard',
                             style: textTheme.bodySmall?.copyWith(
                               color: Colors.white.withValues(alpha: 0.88),
                             ),
@@ -355,7 +396,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                         ),
                       ),
                       child: Text(
-                        'INC-${widget.nextIncidentNumber}',
+                        reportIdLabel,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -874,11 +915,13 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
               Row(
                 children: [
                   OutlinedButton(
-                    onPressed: _confirmClear,
+                    onPressed: widget.isEditing
+                        ? () => Navigator.of(context).pop()
+                        : _confirmClear,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(100, 52),
                     ),
-                    child: const Text('Clear'),
+                    child: Text(widget.isEditing ? 'Cancel' : 'Clear'),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -887,8 +930,15 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
-                      icon: const Icon(Icons.send_rounded, size: 19),
-                      label: const Text('Submit Report'),
+                      icon: Icon(
+                        widget.isEditing
+                            ? Icons.save_rounded
+                            : Icons.send_rounded,
+                        size: 19,
+                      ),
+                      label: Text(
+                        widget.isEditing ? 'Save Changes' : 'Submit Report',
+                      ),
                     ),
                   ),
                 ],

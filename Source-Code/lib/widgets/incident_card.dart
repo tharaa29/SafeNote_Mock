@@ -12,11 +12,15 @@ class IncidentCard extends StatelessWidget {
     super.key,
     required this.incident,
     this.onTap,
+    this.onEdit,
+    this.onDelete,
     this.useRelativeTime = false,
   });
 
   final Incident incident;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   final bool useRelativeTime;
 
   @override
@@ -78,6 +82,51 @@ class IncidentCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           IncidentStatusBadge(status: incident.status),
+                          if (onEdit != null || onDelete != null)
+                            SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: PopupMenuButton<String>(
+                                tooltip: 'Report options',
+                                padding: EdgeInsets.zero,
+                                iconSize: 19,
+                                onSelected: (action) {
+                                  if (action == 'edit') onEdit?.call();
+                                  if (action == 'delete') onDelete?.call();
+                                },
+                                itemBuilder: (context) => [
+                                  if (onEdit != null)
+                                    const PopupMenuItem<String>(
+                                      value: 'edit',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.edit_outlined, size: 18),
+                                          SizedBox(width: 8),
+                                          Text('Edit'),
+                                        ],
+                                      ),
+                                    ),
+                                  if (onDelete != null)
+                                    PopupMenuItem<String>(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 18,
+                                            color: colors.error,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Delete',
+                                            style: TextStyle(color: colors.error),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 10),

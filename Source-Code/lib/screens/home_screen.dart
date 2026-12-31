@@ -19,6 +19,7 @@ class HomeScreen extends StatefulWidget {
     required this.incidents,
     this.userProfile,
     this.onUpdateIncident,
+    this.onDeleteIncident,
   });
 
   final bool isDarkMode;
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
   final List<Incident> incidents;
   final UserProfile? userProfile;
   final ValueChanged<Incident>? onUpdateIncident;
+  final ValueChanged<String>? onDeleteIncident;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -401,7 +403,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     incident: incident,
                     onUpdateIncident: widget.onUpdateIncident,
+                    onDeleteIncident: widget.onDeleteIncident,
                   ),
+                  onEdit: widget.onUpdateIncident == null
+                      ? null
+                      : () => openEditIncident(
+                            context,
+                            incident: incident,
+                            onUpdateIncident: widget.onUpdateIncident!,
+                          ),
+                  onDelete: widget.onDeleteIncident == null
+                      ? null
+                      : () async {
+                          final confirmed = await confirmDeleteIncident(
+                            context,
+                            incident: incident,
+                          );
+                          if (confirmed && mounted) {
+                            widget.onDeleteIncident!(incident.id);
+                          }
+                        },
                 ),
               ),
             ),

@@ -23,11 +23,13 @@ class ReportsScreen extends StatefulWidget {
     required this.incidents,
     required this.onAddPressed,
     this.onUpdateIncident,
+    this.onDeleteIncident,
   });
 
   final List<Incident> incidents;
   final VoidCallback onAddPressed;
   final ValueChanged<Incident>? onUpdateIncident;
+  final ValueChanged<String>? onDeleteIncident;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -315,7 +317,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           context,
                           incident: incident,
                           onUpdateIncident: widget.onUpdateIncident,
+                          onDeleteIncident: widget.onDeleteIncident,
                         ),
+                        onEdit: widget.onUpdateIncident == null
+                            ? null
+                            : () => openEditIncident(
+                                  context,
+                                  incident: incident,
+                                  onUpdateIncident: widget.onUpdateIncident!,
+                                ),
+                        onDelete: widget.onDeleteIncident == null
+                            ? null
+                            : () async {
+                                final confirmed = await confirmDeleteIncident(
+                                  context,
+                                  incident: incident,
+                                );
+                                if (confirmed && mounted) {
+                                  widget.onDeleteIncident!(incident.id);
+                                }
+                              },
                       );
                     },
                   ),
