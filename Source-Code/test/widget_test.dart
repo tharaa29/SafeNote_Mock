@@ -8,6 +8,7 @@ import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/models/incident_filter.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
+import 'package:safenote/screens/analytics_screen.dart';
 import 'package:safenote/screens/incident_details_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
 import 'package:safenote/screens/notifications_screen.dart';
@@ -129,6 +130,27 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('AnalyticsScreen displays status, trend, priority, and category charts', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnalyticsScreen(
+          incidents: IncidentService.defaultIncidents(),
+        ),
+      ),
+    );
+
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Status Breakdown'), findsOneWidget);
+    expect(find.text('7-Day Incident Trend'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Incidents by Category'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Incidents by Priority'), findsOneWidget);
+    expect(find.text('Incidents by Category'), findsOneWidget);
   });
 
   testWidgets('AppNotification serializes and NotificationsScreen marks all read', (tester) async {

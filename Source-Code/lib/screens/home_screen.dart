@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/incident_card.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/safenote_logo.dart';
+import 'analytics_screen.dart';
 import 'incident_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -329,6 +330,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // Proportional status distribution bar
           IncidentDistributionBar(counts: counts),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => openAnalyticsScreen(
+              context,
+              incidents: widget.incidents,
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46),
+            ),
+            icon: const Icon(Icons.bar_chart_rounded, size: 19),
+            label: const Text('View Analytics & Charts'),
+          ),
 
           if (openCriticalCount > 0) ...[
             const SizedBox(height: 12),

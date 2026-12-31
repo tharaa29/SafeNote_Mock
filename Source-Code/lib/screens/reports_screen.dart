@@ -7,6 +7,7 @@ import '../widgets/incident_card.dart';
 import '../widgets/incident_filter_sheet.dart';
 import '../widgets/incident_search_bar.dart';
 import '../widgets/incident_status_widgets.dart';
+import 'analytics_screen.dart';
 import 'incident_details_screen.dart';
 
 enum _IncidentSort {
@@ -141,6 +142,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onPressed: _resetAll,
               child: const Text('Reset'),
             ),
+          IconButton(
+            onPressed: () => openAnalyticsScreen(
+              context,
+              incidents: widget.incidents,
+            ),
+            tooltip: 'Analytics',
+            icon: const Icon(Icons.bar_chart_rounded),
+          ),
           IconButton(
             onPressed: widget.onAddPressed,
             tooltip: 'Add incident',
