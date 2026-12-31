@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../utils/date_time_utils.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/status_tracker_stepper.dart';
 import 'add_incident_screen.dart';
 
 /// Opens a confirmation dialog before deleting an [Incident].
@@ -108,9 +109,19 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
 
   void _updateStatus(IncidentStatus status) {
     if (_incident.status == status) return;
+    final now = DateTime.now();
+    final history = <StatusChange>[
+      ..._incident.statusHistory,
+      StatusChange(
+        status: status,
+        changedAt: now,
+        note: 'Changed from ${_incident.status.label} to ${status.label}',
+      ),
+    ];
     final updated = _incident.copyWith(
       status: status,
-      updatedAt: DateTime.now(),
+      updatedAt: now,
+      statusHistory: history,
     );
     setState(() => _incident = updated);
     widget.onUpdateIncident?.call(updated);
@@ -320,41 +331,18 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
             ),
           ),
 
-          if (widget.onUpdateIncident != null) ...[
-            const SizedBox(height: 14),
-            _DetailSectionCard(
-              icon: Icons.track_changes_rounded,
-              title: 'Update status',
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: IncidentStatus.values.map((status) {
-                  final selected = _incident.status == status;
-                  final statusColor = IncidentPalette.forStatus(status);
-                  return ChoiceChip(
-                    avatar: Icon(
-                      IncidentPalette.iconForStatus(status),
-                      size: 16,
-                      color: selected ? statusColor : colors.onSurfaceVariant,
-                    ),
-                    label: Text(status.label),
-                    selected: selected,
-                    showCheckmark: false,
-                    selectedColor: statusColor.withValues(alpha: 0.16),
-                    side: BorderSide(
-                      color: selected ? statusColor : colors.outlineVariant,
-                      width: selected ? 1.4 : 1,
-                    ),
-                    labelStyle: TextStyle(
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? statusColor : colors.onSurface,
-                    ),
-                    onSelected: (_) => _updateStatus(status),
-                  );
-                }).toList(),
-              ),
+          const SizedBox(height: 14),
+          _DetailSectionCard(
+            icon: Icons.track_changes_rounded,
+            title: widget.onUpdateIncident != null
+                ? 'Status tracker (tap to update)'
+                : 'Status tracker',
+            child: StatusTrackerStepper(
+              currentStatus: _incident.status,
+              onStatusSelected:
+                  widget.onUpdateIncident != null ? _updateStatus : null,
             ),
-          ],
+          ),
 
           const SizedBox(height: 14),
 
@@ -439,8 +427,20 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
                   color: const Color(0xFF16A34A),
                   title: 'Saved to encrypted database',
                   subtitle: DateTimeUtils.formatDateTime(_incident.createdAt),
-                  showLine: _incident.updatedAt != null,
+                  showLine: _incident.statusHistory.isNotEmpty || _incident.updatedAt != null,
                 ),
+                ...List.generate(_incident.statusHistory.length, (i) {
+                  final entry = _incident.statusHistory[i];
+                  final isLastHistory = i == _incident.statusHistory.length - 1;
+                  return _TimelineRow(
+                    color: IncidentPalette.forStatus(entry.status),
+                    title: 'Status: ${entry.status.label}',
+                    subtitle: entry.note.isNotEmpty
+                        ? '${entry.note} · ${DateTimeUtils.formatDateTime(entry.changedAt)}'
+                        : DateTimeUtils.formatDateTime(entry.changedAt),
+                    showLine: !isLastHistory || _incident.updatedAt != null,
+                  );
+                }),
                 if (_incident.updatedAt != null)
                   _TimelineRow(
                     color: const Color(0xFF0284C7),

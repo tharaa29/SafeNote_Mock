@@ -127,6 +127,23 @@ void main() {
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
   });
 
+  testWidgets('IncidentStatus supports Pending, In Progress, Resolved and history', (tester) async {
+    final labels = IncidentStatus.values.map((s) => s.label).toList();
+    expect(labels, <String>['Pending', 'In Progress', 'Resolved']);
+    expect(IncidentStatus.fromName('ongoing'), IncidentStatus.ongoing);
+    expect(IncidentStatus.fromName('in_progress'), IncidentStatus.ongoing);
+    expect(IncidentStatus.fromName('In Progress'), IncidentStatus.ongoing);
+
+    final entry = StatusChange(
+      status: IncidentStatus.ongoing,
+      changedAt: DateTime(2026, 12, 31, 12, 30),
+      note: 'Assigned to security team',
+    );
+    final decoded = StatusChange.fromJson(entry.toJson());
+    expect(decoded.status, IncidentStatus.ongoing);
+    expect(decoded.note, 'Assigned to security team');
+  });
+
   testWidgets('IncidentSeverity includes Low, Medium, High, and Critical', (tester) async {
     final labels = IncidentSeverity.values.map((s) => s.label).toList();
     expect(labels, <String>['Low', 'Medium', 'High', 'Critical']);

@@ -214,7 +214,7 @@ class IncidentDistributionBar extends StatelessWidget {
                 ),
                 _LegendDot(
                   color: IncidentPalette.ongoing,
-                  label: 'Ongoing (${counts.ongoing})',
+                  label: 'In Progress (${counts.ongoing})',
                 ),
                 _LegendDot(
                   color: IncidentPalette.resolved,

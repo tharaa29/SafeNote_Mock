@@ -278,6 +278,24 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
 
     final recordedNow = DateTime.now();
     final existing = widget.existingIncident;
+    final history = existing == null
+        ? <StatusChange>[
+            StatusChange(
+              status: _status,
+              changedAt: recordedNow,
+              note: 'Initial status on submission',
+            ),
+          ]
+        : (existing.status != _status
+            ? <StatusChange>[
+                ...existing.statusHistory,
+                StatusChange(
+                  status: _status,
+                  changedAt: recordedNow,
+                  note: 'Changed from ${existing.status.label} to ${_status.label}',
+                ),
+              ]
+            : existing.statusHistory);
     final incident = Incident(
       id: existing?.id ?? 'INC-${widget.nextIncidentNumber}',
       title: _titleController.text.trim(),
@@ -296,6 +314,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       photos: _photos,
       latitude: _latitude,
       longitude: _longitude,
+      statusHistory: history,
     );
 
     widget.onSubmitIncident(incident);

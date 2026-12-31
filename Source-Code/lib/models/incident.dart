@@ -27,10 +27,37 @@ class IncidentPhoto {
   }
 }
 
+/// Audit entry recording a status transition on an [Incident].
+class StatusChange {
+  const StatusChange({
+    required this.status,
+    required this.changedAt,
+    this.note = '',
+  });
+
+  final IncidentStatus status;
+  final DateTime changedAt;
+  final String note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'status': status.name,
+        'changedAt': changedAt.toIso8601String(),
+        if (note.isNotEmpty) 'note': note,
+      };
+
+  factory StatusChange.fromJson(Map<String, dynamic> json) {
+    return StatusChange(
+      status: IncidentStatus.fromName(json['status'] as String?),
+      changedAt: DateTime.tryParse(json['changedAt'] as String? ?? '') ?? DateTime.now(),
+      note: json['note'] as String? ?? '',
+    );
+  }
+}
+
 /// Lifecycle status for a tracked SafeNote incident.
 enum IncidentStatus {
   pending('Pending'),
-  ongoing('Ongoing'),
+  ongoing('In Progress'),
   resolved('Resolved');
 
   const IncidentStatus(this.label);
@@ -38,8 +65,17 @@ enum IncidentStatus {
   final String label;
 
   static IncidentStatus fromName(String? value) {
+    final normalized = value?.trim().toLowerCase() ?? '';
+    if (normalized == 'in progress' ||
+        normalized == 'inprogress' ||
+        normalized == 'in_progress' ||
+        normalized == 'ongoing') {
+      return IncidentStatus.ongoing;
+    }
     return IncidentStatus.values.firstWhere(
-      (status) => status.name == value,
+      (status) =>
+          status.name.toLowerCase() == normalized ||
+          status.label.toLowerCase() == normalized,
       orElse: () => IncidentStatus.pending,
     );
   }
@@ -84,6 +120,7 @@ class Incident {
     this.photos = const <IncidentPhoto>[],
     this.latitude,
     this.longitude,
+    this.statusHistory = const <StatusChange>[],
   });
 
   final String id;
@@ -103,6 +140,7 @@ class Incident {
   final List<IncidentPhoto> photos;
   final double? latitude;
   final double? longitude;
+  final List<StatusChange> statusHistory;
 
   bool get hasCoordinates => latitude != null && longitude != null;
 
@@ -134,6 +172,7 @@ class Incident {
     List<IncidentPhoto>? photos,
     double? latitude,
     double? longitude,
+    List<StatusChange>? statusHistory,
   }) {
     return Incident(
       id: id ?? this.id,
@@ -153,6 +192,7 @@ class Incident {
       photos: photos ?? this.photos,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      statusHistory: statusHistory ?? this.statusHistory,
     );
   }
 
@@ -174,10 +214,13 @@ class Incident {
         if (photos.isNotEmpty) 'photos': photos.map((p) => p.toJson()).toList(),
         if (latitude != null) 'latitude': latitude,
         if (longitude != null) 'longitude': longitude,
+        if (statusHistory.isNotEmpty)
+          'statusHistory': statusHistory.map((h) => h.toJson()).toList(),
       };
 
   factory Incident.fromJson(Map<String, dynamic> json) {
     final rawPhotos = json['photos'] as List<dynamic>?;
+    final rawHistory = json['statusHistory'] as List<dynamic>?;
     return Incident(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
@@ -206,6 +249,12 @@ class Incident {
               .toList(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      statusHistory: rawHistory == null
+          ? const <StatusChange>[]
+          : rawHistory
+              .whereType<Map<String, dynamic>>()
+              .map(StatusChange.fromJson)
+              .toList(),
     );
   }
 }

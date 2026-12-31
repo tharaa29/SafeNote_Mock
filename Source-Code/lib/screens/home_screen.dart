@@ -187,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${counts.pending} pending · ${counts.ongoing} ongoing · ${counts.resolved} resolved',
+                  '${counts.pending} pending · ${counts.ongoing} in progress · ${counts.resolved} resolved',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.86),
                     fontSize: 13,
@@ -281,9 +281,9 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                 child: IncidentStatCard(
-                  label: 'Ongoing',
+                  label: 'In Progress',
                   count: counts.ongoing,
-                  subtitle: 'In progress',
+                  subtitle: 'Being handled',
                   icon: Icons.autorenew_rounded,
                   accentColor: IncidentPalette.ongoing,
                   isSelected: _statusFilter == IncidentStatus.ongoing,

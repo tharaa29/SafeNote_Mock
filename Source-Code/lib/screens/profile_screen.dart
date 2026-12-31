@@ -118,7 +118,7 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       _MiniStat(label: 'Total', value: '${counts.total}'),
                       _MiniStat(label: 'Pending', value: '${counts.pending}'),
-                      _MiniStat(label: 'Ongoing', value: '${counts.ongoing}'),
+                      _MiniStat(label: 'In Progress', value: '${counts.ongoing}'),
                       _MiniStat(label: 'Resolved', value: '${counts.resolved}'),
                     ],
                   ),
