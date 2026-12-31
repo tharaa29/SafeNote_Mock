@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
+import '../models/incident_category.dart';
+import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
 
-/// Displays all tracked SafeNote incidents with status filtering.
+/// Displays all tracked SafeNote incidents with status and category filtering.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({
     super.key,
@@ -20,9 +22,10 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   IncidentStatus? _selectedStatus;
+  IncidentCategory? _selectedCategory;
 
   String _formatDate(DateTime date) {
-    final months = <String>[
+    const months = <String>[
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
@@ -34,14 +37,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final filtered = _selectedStatus == null
-        ? widget.incidents
-        : widget.incidents.where((i) => i.status == _selectedStatus).toList();
+    final filtered = widget.incidents.where((incident) {
+      final matchesStatus =
+          _selectedStatus == null || incident.status == _selectedStatus;
+      final matchesCategory = _selectedCategory == null ||
+          IncidentCategory.fromLabel(incident.category) == _selectedCategory;
+      return matchesStatus && matchesCategory;
+    }).toList();
+
+    final hasFilters = _selectedStatus != null || _selectedCategory != null;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports'),
         actions: [
+          if (hasFilters)
+            TextButton(
+              onPressed: () => setState(() {
+                _selectedStatus = null;
+                _selectedCategory = null;
+              }),
+              child: const Text('Reset'),
+            ),
           IconButton(
             onPressed: widget.onAddPressed,
             tooltip: 'Add incident',
@@ -54,7 +71,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // Status filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
             child: Row(
               children: [
                 _FilterPill(
@@ -64,7 +81,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
                 const SizedBox(width: 8),
                 ...IncidentStatus.values.map((status) {
-                  final count = widget.incidents.where((i) => i.status == status).length;
+                  final count =
+                      widget.incidents.where((i) => i.status == status).length;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: _FilterPill(
@@ -78,6 +96,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ],
             ),
           ),
+          // Category filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Row(
+              children: [
+                _FilterPill(
+                  label: 'All Categories',
+                  selected: _selectedCategory == null,
+                  onTap: () => setState(() => _selectedCategory = null),
+                ),
+                const SizedBox(width: 8),
+                ...IncidentCategory.values.map((category) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterPill(
+                      label: category.label,
+                      icon: category.icon,
+                      selected: _selectedCategory == category,
+                      color: category.color,
+                      onTap: () => setState(() {
+                        _selectedCategory =
+                            _selectedCategory == category ? null : category;
+                      }),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -85,7 +133,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       padding: const EdgeInsets.all(28),
                       child: Card(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 32,
+                          ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -96,7 +147,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'No reports found',
+                                'No matching reports',
                                 style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: colors.onSurface,
@@ -104,7 +155,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Tap Add to log a new incident report.',
+                                hasFilters
+                                    ? 'Try clearing filters or log a new incident report.'
+                                    : 'Tap Add to log a new incident report.',
                                 textAlign: TextAlign.center,
                                 style: textTheme.bodyMedium?.copyWith(
                                   color: colors.onSurfaceVariant,
@@ -122,7 +175,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final incident = filtered[index];
-                      final severityColor = IncidentPalette.forSeverity(incident.severity);
+                      final severityColor =
+                          IncidentPalette.forSeverity(incident.severity);
 
                       return Card(
                         child: Padding(
@@ -140,14 +194,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    incident.category,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: CategoryBadge(
+                                        categoryLabel: incident.category,
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 8),
                                   IncidentStatusBadge(status: incident.status),
                                 ],
                               ),
@@ -231,12 +286,14 @@ class _FilterPill extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.color,
+    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final Color? color;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -244,6 +301,13 @@ class _FilterPill extends StatelessWidget {
     final activeColor = color ?? colors.primary;
 
     return FilterChip(
+      avatar: icon != null
+          ? Icon(
+              icon,
+              size: 15,
+              color: selected ? activeColor : colors.onSurfaceVariant,
+            )
+          : null,
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),

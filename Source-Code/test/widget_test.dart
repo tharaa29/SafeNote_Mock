@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:safenote/app.dart';
+import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
 import 'package:safenote/screens/onboarding_screen.dart';
@@ -111,6 +112,13 @@ void main() {
     expect(counts.pending, 2);
     expect(counts.ongoing, 2);
     expect(counts.resolved, 2);
+  });
+
+  testWidgets('IncidentCategory includes requested categories and aliases', (tester) async {
+    final labels = IncidentCategory.values.map((c) => c.label).toList();
+    expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
+    expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
+    expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
   });
 
   testWidgets('AuthService saves user profile and verifies hashed password', (tester) async {

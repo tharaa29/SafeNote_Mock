@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
+import '../models/incident_category.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import '../widgets/incident_status_widgets.dart';
@@ -23,27 +24,18 @@ class AddIncidentScreen extends StatefulWidget {
 }
 
 class _AddIncidentScreenState extends State<AddIncidentScreen> {
-  static const List<String> _categories = <String>[
-    'Security',
-    'Safety',
-    'Access',
-    'Compliance',
-    'IT Ops',
-    'Property',
-    'General',
-  ];
-
   static final RegExp _phonePattern = RegExp(r'^[+\d][\d\s\-()]{6,19}$');
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _customCategoryController = TextEditingController();
   final TextEditingController _reporterController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _evidenceController = TextEditingController();
 
-  String _category = _categories.first;
+  IncidentCategory _category = IncidentCategory.security;
   IncidentSeverity _severity = IncidentSeverity.medium;
   IncidentStatus _status = IncidentStatus.pending;
   DateTime _occurredAt = DateTime.now();
@@ -79,6 +71,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     _titleController.dispose();
     _locationController.dispose();
     _descriptionController.dispose();
+    _customCategoryController.dispose();
     _reporterController.dispose();
     _phoneController.dispose();
     _evidenceController.dispose();
@@ -183,10 +176,11 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     _titleController.clear();
     _locationController.clear();
     _descriptionController.clear();
+    _customCategoryController.clear();
     _evidenceController.clear();
     _prefillReporter();
     setState(() {
-      _category = _categories.first;
+      _category = IncidentCategory.security;
       _severity = IncidentSeverity.medium;
       _status = IncidentStatus.pending;
       _occurredAt = DateTime.now();
@@ -204,11 +198,17 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       return;
     }
 
+    final customLabel = _customCategoryController.text.trim();
+    final categoryLabel =
+        _category == IncidentCategory.other && customLabel.isNotEmpty
+            ? customLabel
+            : _category.label;
+
     final incident = Incident(
       id: 'INC-${widget.nextIncidentNumber}',
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
-      category: _category,
+      category: categoryLabel,
       location: _locationController.text.trim(),
       status: _status,
       severity: _severity,
@@ -378,24 +378,55 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: _category,
-                    items: _categories
-                        .map(
-                          (cat) => DropdownMenuItem<String>(
-                            value: cat,
-                            child: Text(cat),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _category = value);
-                    },
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      prefixIcon: Icon(Icons.category_outlined),
+                  Text(
+                    'Category',
+                    style: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: IncidentCategory.values.map((category) {
+                      final isSelected = _category == category;
+                      return ChoiceChip(
+                        avatar: Icon(
+                          category.icon,
+                          size: 16,
+                          color: isSelected ? category.color : colors.onSurfaceVariant,
+                        ),
+                        label: Text(category.label),
+                        selected: isSelected,
+                        showCheckmark: false,
+                        selectedColor: category.color.withValues(alpha: 0.16),
+                        side: BorderSide(
+                          color: isSelected ? category.color : colors.outlineVariant,
+                          width: isSelected ? 1.4 : 1,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected ? category.color : colors.onSurface,
+                        ),
+                        onSelected: (_) => setState(() => _category = category),
+                      );
+                    }).toList(),
+                  ),
+                  if (_category == IncidentCategory.other) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _customCategoryController,
+                      maxLength: 30,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Custom category (optional)',
+                        hintText: 'e.g. Environment, Logistics',
+                        prefixIcon: Icon(Icons.edit_outlined),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _descriptionController,

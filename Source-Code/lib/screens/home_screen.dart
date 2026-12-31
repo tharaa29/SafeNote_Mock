@@ -4,6 +4,7 @@ import '../models/incident.dart';
 import '../models/user_profile.dart';
 import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/safenote_logo.dart';
 
@@ -401,26 +402,13 @@ class _IncidentPreviewCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.onSurfaceVariant.withValues(alpha: 0.5),
-                    shape: BoxShape.circle,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CategoryBadge(categoryLabel: incident.category),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    incident.category,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
                 IncidentStatusBadge(status: incident.status),
               ],
             ),
