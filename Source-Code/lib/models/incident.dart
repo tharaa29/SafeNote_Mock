@@ -1,3 +1,32 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+/// Photo attached to an [Incident], stored as base64 bytes for offline,
+/// cross-platform rendering on both Android and Web (no dart:io dependency).
+class IncidentPhoto {
+  const IncidentPhoto({
+    required this.name,
+    required this.base64Data,
+  });
+
+  final String name;
+  final String base64Data;
+
+  Uint8List decodeBytes() => base64Decode(base64Data);
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'base64Data': base64Data,
+      };
+
+  factory IncidentPhoto.fromJson(Map<String, dynamic> json) {
+    return IncidentPhoto(
+      name: json['name'] as String? ?? 'incident_photo.jpg',
+      base64Data: json['base64Data'] as String? ?? '',
+    );
+  }
+}
+
 /// Lifecycle status for a tracked SafeNote incident.
 enum IncidentStatus {
   pending('Pending'),
@@ -52,6 +81,7 @@ class Incident {
     this.contactPhone = '',
     this.isAnonymous = false,
     this.evidenceNote = '',
+    this.photos = const <IncidentPhoto>[],
   });
 
   final String id;
@@ -68,6 +98,7 @@ class Incident {
   final String contactPhone;
   final bool isAnonymous;
   final String evidenceNote;
+  final List<IncidentPhoto> photos;
 
   String get displayReporter {
     if (isAnonymous) return 'Anonymous';
@@ -90,6 +121,7 @@ class Incident {
     String? contactPhone,
     bool? isAnonymous,
     String? evidenceNote,
+    List<IncidentPhoto>? photos,
   }) {
     return Incident(
       id: id ?? this.id,
@@ -106,6 +138,7 @@ class Incident {
       contactPhone: contactPhone ?? this.contactPhone,
       isAnonymous: isAnonymous ?? this.isAnonymous,
       evidenceNote: evidenceNote ?? this.evidenceNote,
+      photos: photos ?? this.photos,
     );
   }
 
@@ -124,9 +157,11 @@ class Incident {
         'contactPhone': contactPhone,
         'isAnonymous': isAnonymous,
         'evidenceNote': evidenceNote,
+        if (photos.isNotEmpty) 'photos': photos.map((p) => p.toJson()).toList(),
       };
 
   factory Incident.fromJson(Map<String, dynamic> json) {
+    final rawPhotos = json['photos'] as List<dynamic>?;
     return Incident(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
@@ -146,6 +181,13 @@ class Incident {
       contactPhone: json['contactPhone'] as String? ?? '',
       isAnonymous: json['isAnonymous'] as bool? ?? false,
       evidenceNote: json['evidenceNote'] as String? ?? '',
+      photos: rawPhotos == null
+          ? const <IncidentPhoto>[]
+          : rawPhotos
+              .whereType<Map<String, dynamic>>()
+              .map(IncidentPhoto.fromJson)
+              .where((p) => p.base64Data.isNotEmpty)
+              .toList(),
     );
   }
 }

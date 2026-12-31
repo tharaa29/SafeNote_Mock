@@ -4,6 +4,7 @@ import '../models/incident.dart';
 import '../models/incident_category.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/photo_attachment_section.dart';
 
 /// Displays all tracked SafeNote incidents with status, category, and severity filtering.
 class ReportsScreen extends StatefulWidget {
@@ -256,6 +257,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   height: 1.35,
                                 ),
                               ),
+                              IncidentPhotoStrip(photos: incident.photos),
                               const SizedBox(height: 10),
                               Row(
                                 children: [

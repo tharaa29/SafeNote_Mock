@@ -5,6 +5,7 @@ import '../models/incident_category.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/photo_attachment_section.dart';
 
 /// Comprehensive blue-white form for reporting new SafeNote incidents.
 class AddIncidentScreen extends StatefulWidget {
@@ -41,6 +42,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
   DateTime _occurredAt = DateTime.now();
   bool _isAnonymous = false;
   bool _showValidationBanner = false;
+  List<IncidentPhoto> _photos = const <IncidentPhoto>[];
 
   @override
   void initState() {
@@ -141,7 +143,8 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     return _titleController.text.trim().isNotEmpty ||
         _locationController.text.trim().isNotEmpty ||
         _descriptionController.text.trim().isNotEmpty ||
-        _evidenceController.text.trim().isNotEmpty;
+        _evidenceController.text.trim().isNotEmpty ||
+        _photos.isNotEmpty;
   }
 
   Future<void> _confirmClear() async {
@@ -187,6 +190,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       _occurredAt = DateTime.now();
       _isAnonymous = false;
       _showValidationBanner = false;
+      _photos = const <IncidentPhoto>[];
     });
     _formKey.currentState?.reset();
   }
@@ -219,6 +223,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       contactPhone: _isAnonymous ? '' : _phoneController.text.trim(),
       isAnonymous: _isAnonymous,
       evidenceNote: _evidenceController.text.trim(),
+      photos: _photos,
     );
 
     widget.onSubmitIncident(incident);
@@ -658,6 +663,11 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       hintText: 'e.g. CCTV cam #3, ticket ref, or photo ID',
                       prefixIcon: Icon(Icons.attach_file_rounded),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  PhotoAttachmentSection(
+                    photos: _photos,
+                    onPhotosChanged: (updated) => setState(() => _photos = updated),
                   ),
                 ],
               ),

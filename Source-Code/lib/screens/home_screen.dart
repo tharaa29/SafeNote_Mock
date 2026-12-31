@@ -6,6 +6,7 @@ import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/photo_attachment_section.dart';
 import '../widgets/safenote_logo.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -471,6 +472,7 @@ class _IncidentPreviewCard extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+            IncidentPhotoStrip(photos: incident.photos),
             const SizedBox(height: 10),
             Row(
               children: [

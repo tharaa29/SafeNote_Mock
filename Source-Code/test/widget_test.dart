@@ -128,6 +128,30 @@ void main() {
     expect(IncidentSeverity.fromName('critical'), IncidentSeverity.critical);
   });
 
+  testWidgets('IncidentPhoto serializes and deserializes cleanly', (tester) async {
+    const sample = IncidentPhoto(name: 'gate.png', base64Data: 'AQID');
+    final decoded = IncidentPhoto.fromJson(sample.toJson());
+    expect(decoded.name, 'gate.png');
+    expect(decoded.base64Data, 'AQID');
+    expect(decoded.decodeBytes(), <int>[1, 2, 3]);
+  });
+
+  testWidgets('AddIncidentScreen exposes Take Photo and Upload Photo controls', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddIncidentScreen(
+          nextIncidentNumber: 107,
+          onSubmitIncident: (_) {},
+        ),
+      ),
+    );
+
+    final takeBtn = find.text('Take Photo');
+    await tester.ensureVisible(takeBtn);
+    expect(takeBtn, findsOneWidget);
+    expect(find.text('Upload Photo'), findsOneWidget);
+  });
+
   testWidgets('AuthService saves user profile and verifies hashed password', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final reg = await AuthService.register(
