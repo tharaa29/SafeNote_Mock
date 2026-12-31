@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
-import '../models/incident_category.dart';
+import '../models/incident_filter.dart';
 import '../utils/incident_search.dart';
 import '../widgets/incident_card.dart';
+import '../widgets/incident_filter_sheet.dart';
 import '../widgets/incident_search_bar.dart';
 import '../widgets/incident_status_widgets.dart';
 import 'incident_details_screen.dart';
@@ -18,7 +19,7 @@ enum _IncidentSort {
 }
 
 /// Displays all submitted SafeNote incident reports in organized cards
-/// with status, category, priority filters, sorting, and tap-to-view details.
+/// with keyword search, category/date/severity/status filters, and sorting.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({
     super.key,
@@ -40,9 +41,7 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  IncidentStatus? _selectedStatus;
-  IncidentCategory? _selectedCategory;
-  IncidentSeverity? _selectedSeverity;
+  IncidentFilterCriteria _filters = IncidentFilterCriteria.empty;
   _IncidentSort _sort = _IncidentSort.newest;
 
   @override
@@ -60,10 +59,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
     _searchController.clear();
     setState(() {
       _searchQuery = '';
-      _selectedStatus = null;
-      _selectedCategory = null;
-      _selectedSeverity = null;
+      _filters = IncidentFilterCriteria.empty;
     });
+  }
+
+  Future<void> _openFilterSheet() async {
+    final result = await showIncidentFilterSheet(
+      context,
+      initialCriteria: _filters,
+    );
+    if (result != null && mounted) {
+      setState(() => _filters = result);
+    }
   }
 
   int _severityRank(IncidentSeverity severity) => switch (severity) {
@@ -75,14 +82,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Incident> _filteredAndSorted() {
     final list = widget.incidents.where((incident) {
-      final matchesQuery = IncidentSearch.matches(incident, _searchQuery);
-      final matchesStatus =
-          _selectedStatus == null || incident.status == _selectedStatus;
-      final matchesCategory = _selectedCategory == null ||
-          IncidentCategory.fromLabel(incident.category) == _selectedCategory;
-      final matchesSeverity =
-          _selectedSeverity == null || incident.severity == _selectedSeverity;
-      return matchesQuery && matchesStatus && matchesCategory && matchesSeverity;
+      return IncidentSearch.matches(incident, _searchQuery) &&
+          _filters.matches(incident);
     }).toList();
 
     switch (_sort) {
@@ -94,9 +95,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
             .compareTo(b.occurredAt ?? b.createdAt));
       case _IncidentSort.priority:
         list.sort((a, b) {
-          final bySeverity = _severityRank(b.severity).compareTo(_severityRank(a.severity));
+          final bySeverity =
+              _severityRank(b.severity).compareTo(_severityRank(a.severity));
           if (bySeverity != 0) return bySeverity;
-          return (b.occurredAt ?? b.createdAt).compareTo(a.occurredAt ?? a.createdAt);
+          return (b.occurredAt ?? b.createdAt)
+              .compareTo(a.occurredAt ?? a.createdAt);
         });
     }
     return list;
@@ -107,10 +110,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final filtered = _filteredAndSorted();
-    final hasFilters = _searchQuery.trim().isNotEmpty ||
-        _selectedStatus != null ||
-        _selectedCategory != null ||
-        _selectedSeverity != null;
+    final hasAnyFilter = _searchQuery.trim().isNotEmpty || _filters.hasActiveFilters;
 
     return Scaffold(
       appBar: AppBar(
@@ -136,7 +136,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
         actions: [
-          if (hasFilters)
+          if (hasAnyFilter)
             TextButton(
               onPressed: _resetAll,
               child: const Text('Reset'),
@@ -150,25 +150,53 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
       body: Column(
         children: [
-          // Keyword search bar
+          // Search bar + Filters button
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
-            child: IncidentSearchBar(
-              controller: _searchController,
-              onChanged: (value) => setState(() => _searchQuery = value),
-              onClear: _clearSearch,
+            child: Row(
+              children: [
+                Expanded(
+                  child: IncidentSearchBar(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _searchQuery = value),
+                    onClear: _clearSearch,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Badge(
+                  isLabelVisible: _filters.activeCount > 0,
+                  label: Text('${_filters.activeCount}'),
+                  child: OutlinedButton.icon(
+                    onPressed: _openFilterSheet,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      backgroundColor: _filters.hasActiveFilters
+                          ? colors.primaryContainer.withValues(alpha: 0.6)
+                          : null,
+                    ),
+                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    label: const Text('Filters'),
+                  ),
+                ),
+              ],
             ),
           ),
-          // Status filter chips
+
+          // Quick status filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
             child: Row(
               children: [
                 _FilterPill(
                   label: 'All (${widget.incidents.length})',
-                  selected: _selectedStatus == null,
-                  onTap: () => setState(() => _selectedStatus = null),
+                  selected: _filters.status == null,
+                  onTap: () => setState(
+                    () => _filters = _filters.copyWith(clearStatus: true),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 ...IncidentStatus.values.map((status) {
@@ -178,75 +206,78 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: _FilterPill(
                       label: '${status.label} ($count)',
-                      selected: _selectedStatus == status,
+                      selected: _filters.status == status,
                       color: IncidentPalette.forStatus(status),
-                      onTap: () => setState(() => _selectedStatus = status),
+                      onTap: () => setState(
+                        () => _filters = _filters.copyWith(
+                          status: status,
+                          clearStatus: _filters.status == status,
+                        ),
+                      ),
                     ),
                   );
                 }),
               ],
             ),
           ),
-          // Category filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Row(
-              children: [
-                _FilterPill(
-                  label: 'All Categories',
-                  selected: _selectedCategory == null,
-                  onTap: () => setState(() => _selectedCategory = null),
-                ),
-                const SizedBox(width: 8),
-                ...IncidentCategory.values.map((category) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _FilterPill(
-                      label: category.label,
-                      icon: category.icon,
-                      selected: _selectedCategory == category,
-                      color: category.color,
-                      onTap: () => setState(() {
-                        _selectedCategory =
-                            _selectedCategory == category ? null : category;
-                      }),
+
+          // Removable chips for active Category / Severity / Date filters
+          if (_filters.category != null ||
+              _filters.severity != null ||
+              _filters.datePreset != DateFilterPreset.all)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+              child: Row(
+                children: [
+                  if (_filters.category != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InputChip(
+                        avatar: Icon(
+                          _filters.category!.icon,
+                          size: 15,
+                          color: _filters.category!.color,
+                        ),
+                        label: Text(_filters.category!.label),
+                        onDeleted: () => setState(
+                          () => _filters = _filters.copyWith(clearCategory: true),
+                        ),
+                      ),
                     ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          // Severity priority filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: Row(
-              children: [
-                _FilterPill(
-                  label: 'All Priorities',
-                  selected: _selectedSeverity == null,
-                  onTap: () => setState(() => _selectedSeverity = null),
-                ),
-                const SizedBox(width: 8),
-                ...IncidentSeverity.values.map((severity) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _FilterPill(
-                      label: severity.label,
-                      icon: IncidentPalette.iconForSeverity(severity),
-                      selected: _selectedSeverity == severity,
-                      color: IncidentPalette.forSeverity(severity),
-                      onTap: () => setState(() {
-                        _selectedSeverity =
-                            _selectedSeverity == severity ? null : severity;
-                      }),
+                  if (_filters.severity != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InputChip(
+                        avatar: Icon(
+                          IncidentPalette.iconForSeverity(_filters.severity!),
+                          size: 15,
+                          color: IncidentPalette.forSeverity(_filters.severity!),
+                        ),
+                        label: Text(_filters.severity!.label),
+                        onDeleted: () => setState(
+                          () => _filters = _filters.copyWith(clearSeverity: true),
+                        ),
+                      ),
                     ),
-                  );
-                }),
-              ],
+                  if (_filters.datePreset != DateFilterPreset.all)
+                    InputChip(
+                      avatar: Icon(
+                        Icons.date_range_rounded,
+                        size: 15,
+                        color: colors.primary,
+                      ),
+                      label: Text(_filters.dateLabel),
+                      onDeleted: () => setState(
+                        () => _filters = _filters.copyWith(
+                          datePreset: DateFilterPreset.all,
+                          clearCustomRange: true,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
 
           // Count & sort bar
           Padding(
@@ -325,7 +356,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               Text(
                                 _searchQuery.trim().isNotEmpty
                                     ? 'No reports match "${_searchQuery.trim()}"'
-                                    : (hasFilters
+                                    : (hasAnyFilter
                                         ? 'Try clearing filters or log a new incident report.'
                                         : 'Tap Add to log a new incident report.'),
                                 textAlign: TextAlign.center,
@@ -333,7 +364,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
-                              if (hasFilters) ...[
+                              if (hasAnyFilter) ...[
                                 const SizedBox(height: 14),
                                 OutlinedButton.icon(
                                   onPressed: _resetAll,
@@ -395,14 +426,12 @@ class _FilterPill extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.color,
-    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final Color? color;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -410,13 +439,6 @@ class _FilterPill extends StatelessWidget {
     final activeColor = color ?? colors.primary;
 
     return FilterChip(
-      avatar: icon != null
-          ? Icon(
-              icon,
-              size: 15,
-              color: selected ? activeColor : colors.onSurfaceVariant,
-            )
-          : null,
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),

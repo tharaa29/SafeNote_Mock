@@ -65,3 +65,8 @@ git_commit_-m_[RSHIFT]'[CAPSLOCK]E[CAPSLOCK]dit_[LSHIFT]8[BACKSPACE]7_[CAPSLOCK]
 git_push
 [CAPSLOCK]P[CAPSLOCK]rompt19[RSHIFT];_[CAPSLOCK]S[CAPSLOCK]earch[RSHIFT]
 [CAPSLOCK]I[CAPSLOCK]mplemented[BACKSPACE][BACKSPACE]_keyword-based_incident_searching,c[BACKSPACE]git_add_.
+git_commit_-m_[RSHIFT]'_[BACKSPACE][CAPSLOCK]S[CAPSLOCK]tatus_[CAPSLOCK]T[CAPSLOCK]racking[RSHIFT]'
+git_push
+git_add_.[CAPSLOCK]O[CAPSLOCK][BACKSPACE][CAPSLOCK]P[CAPSLOCK]rompt20[RSHIFT];_[CAPSLOCK]F[CAPSLOCK]ilters[RSHIFT]
+[BACKSPACE][RSHIFT]
+[CAPSLOCK]F[CAPSLOCK]ilter_incidents_by_category,date,severity,_and_status.

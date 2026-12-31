@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:safenote/app.dart';
 import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
+import 'package:safenote/models/incident_filter.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
 import 'package:safenote/screens/incident_details_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
@@ -126,6 +127,50 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('IncidentFilterCriteria filters by category, date, severity, and status', (tester) async {
+    final now = DateTime(2026, 12, 31, 12, 0);
+    final items = <Incident>[
+      Incident(
+        id: 'INC-1',
+        title: 'Today security alert',
+        description: 'Flagged login.',
+        category: 'Security',
+        location: 'Lab',
+        status: IncidentStatus.pending,
+        severity: IncidentSeverity.critical,
+        createdAt: DateTime(2026, 12, 31, 9, 0),
+      ),
+      Incident(
+        id: 'INC-2',
+        title: 'Old workplace issue',
+        description: 'Broken chair.',
+        category: 'Workplace',
+        location: 'Room 101',
+        status: IncidentStatus.resolved,
+        severity: IncidentSeverity.low,
+        createdAt: DateTime(2026, 11, 15, 10, 0),
+      ),
+    ];
+
+    final criteria = IncidentFilterCriteria(
+      category: IncidentCategory.security,
+      severity: IncidentSeverity.critical,
+      status: IncidentStatus.pending,
+      datePreset: DateFilterPreset.today,
+    );
+    expect(criteria.activeCount, 4);
+    expect(items.where((i) => criteria.matches(i, now: now)).single.id, 'INC-1');
+
+    final custom = IncidentFilterCriteria(
+      datePreset: DateFilterPreset.custom,
+      customRange: DateTimeRange(
+        start: DateTime(2026, 11, 1),
+        end: DateTime(2026, 11, 30),
+      ),
+    );
+    expect(items.where((i) => custom.matches(i, now: now)).single.id, 'INC-2');
   });
 
   testWidgets('IncidentSearch matches keywords across fields', (tester) async {
