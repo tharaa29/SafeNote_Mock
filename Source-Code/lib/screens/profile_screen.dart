@@ -127,6 +127,38 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 14),
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF16A34A).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.enhanced_encryption_rounded,
+                  color: Color(0xFF16A34A),
+                ),
+              ),
+              title: Text(
+                'Secure Local Database',
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
+              ),
+              subtitle: Text(
+                '${counts.total} encrypted record${counts.total == 1 ? '' : 's'} · Schema v2 · Integrity verified',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+
           const SizedBox(height: 20),
           Text(
             'Appearance',

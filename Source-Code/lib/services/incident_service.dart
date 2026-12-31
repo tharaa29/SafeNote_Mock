@@ -1,8 +1,5 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/incident.dart';
+import 'incident_database.dart';
 
 /// Aggregated dashboard counts for incidents.
 class IncidentCounts {
@@ -43,9 +40,9 @@ class IncidentCounts {
   }
 }
 
-/// Local offline-first storage service for SafeNote incidents.
+/// High-level service backed by the encrypted local [IncidentDatabase].
 abstract final class IncidentService {
-  static const String storageKey = 'safenote_incidents_v1';
+  static const String storageKey = 'safenote_incidents_db_v2';
 
   /// Sample incidents seeded on first launch so the dashboard is immediately useful.
   static List<Incident> defaultIncidents() {
@@ -118,18 +115,13 @@ abstract final class IncidentService {
 
   static Future<List<Incident>> loadIncidents() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(storageKey);
-      if (raw == null || raw.isEmpty) {
+      final stored = await IncidentDatabase.readAll();
+      if (stored == null) {
         final seeded = defaultIncidents();
-        await saveIncidents(seeded);
+        await IncidentDatabase.writeAll(seeded);
         return seeded;
       }
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .map(Incident.fromJson)
-          .toList();
+      return stored;
     } catch (_) {
       return defaultIncidents();
     }
@@ -137,11 +129,25 @@ abstract final class IncidentService {
 
   static Future<void> saveIncidents(List<Incident> incidents) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(incidents.map((e) => e.toJson()).toList());
-      await prefs.setString(storageKey, encoded);
+      await IncidentDatabase.writeAll(incidents);
     } catch (_) {
       // Ignore storage errors so UI remains responsive.
     }
+  }
+
+  static Future<List<Incident>> addIncident(Incident incident) async {
+    return IncidentDatabase.insert(incident);
+  }
+
+  static Future<List<Incident>> updateIncident(Incident incident) async {
+    return IncidentDatabase.update(incident);
+  }
+
+  static Future<List<Incident>> deleteIncident(String id) async {
+    return IncidentDatabase.deleteById(id);
+  }
+
+  static Future<DatabaseStatus> getDatabaseStatus() async {
+    return IncidentDatabase.getStatus();
   }
 }

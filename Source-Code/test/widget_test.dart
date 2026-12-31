@@ -14,7 +14,9 @@ import 'package:safenote/screens/signup_screen.dart';
 import 'package:safenote/screens/splash_screen.dart';
 import 'package:safenote/services/app_preferences.dart';
 import 'package:safenote/services/auth_service.dart';
+import 'package:safenote/services/incident_database.dart';
 import 'package:safenote/services/incident_service.dart';
+import 'package:safenote/utils/crypto_utils.dart';
 import 'package:safenote/utils/date_time_utils.dart';
 
 void main() {
@@ -184,6 +186,37 @@ void main() {
     await tester.ensureVisible(takeBtn);
     expect(takeBtn, findsOneWidget);
     expect(find.text('Upload Photo'), findsOneWidget);
+  });
+
+  testWidgets('CryptoUtils encrypts, decrypts, and rejects tampered payloads', (tester) async {
+    final key = CryptoUtils.generateRandomBytes(32);
+    const plaintext = '{"records":[{"id":"INC-999","title":"Vault check"}]}';
+    final envelope = CryptoUtils.encryptText(plaintext, key);
+
+    expect(envelope.startsWith('v2:'), isTrue);
+    expect(envelope.contains('Vault check'), isFalse);
+    expect(CryptoUtils.decryptText(envelope, key), plaintext);
+
+    final tampered = '${envelope.substring(0, envelope.length - 1)}${envelope.endsWith('0') ? '1' : '0'}';
+    expect(() => CryptoUtils.decryptText(tampered, key), throwsFormatException);
+  });
+
+  testWidgets('IncidentDatabase supports encrypted CRUD and integrity status', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final sample = IncidentService.defaultIncidents().first;
+
+    await IncidentDatabase.insert(sample);
+    final status = await IncidentDatabase.getStatus();
+    expect(status.isEncrypted, isTrue);
+    expect(status.integrityVerified, isTrue);
+    expect(status.recordCount, 1);
+
+    final updated = sample.copyWith(status: IncidentStatus.resolved);
+    final afterUpdate = await IncidentDatabase.update(updated);
+    expect(afterUpdate.first.status, IncidentStatus.resolved);
+
+    final afterDelete = await IncidentDatabase.deleteById(sample.id);
+    expect(afterDelete, isEmpty);
   });
 
   testWidgets('AuthService saves user profile and verifies hashed password', (tester) async {
