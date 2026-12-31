@@ -181,6 +181,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
       AddIncidentScreen(
         nextIncidentNumber: _nextIncidentNumber(),
         onSubmitIncident: _handleAddIncident,
+        userProfile: _userProfile,
       ),
       ProfileScreen(
         themeMode: _themeMode,

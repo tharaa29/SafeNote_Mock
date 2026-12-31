@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
+import '../models/user_profile.dart';
+import '../theme/app_theme.dart';
+import '../widgets/incident_status_widgets.dart';
 
-/// Form screen for logging a new SafeNote incident report.
+/// Comprehensive blue-white form for reporting new SafeNote incidents.
 class AddIncidentScreen extends StatefulWidget {
   const AddIncidentScreen({
     super.key,
     required this.nextIncidentNumber,
     required this.onSubmitIncident,
+    this.userProfile,
   });
 
   final int nextIncidentNumber;
   final ValueChanged<Incident> onSubmitIncident;
+  final UserProfile? userProfile;
 
   @override
   State<AddIncidentScreen> createState() => _AddIncidentScreenState();
@@ -24,29 +29,178 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     'Access',
     'Compliance',
     'IT Ops',
+    'Property',
     'General',
   ];
+
+  static final RegExp _phonePattern = RegExp(r'^[+\d][\d\s\-()]{6,19}$');
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _reporterController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _evidenceController = TextEditingController();
 
   String _category = _categories.first;
   IncidentSeverity _severity = IncidentSeverity.medium;
   IncidentStatus _status = IncidentStatus.pending;
+  DateTime _occurredAt = DateTime.now();
+  bool _isAnonymous = false;
+  bool _showValidationBanner = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefillReporter();
+  }
+
+  @override
+  void didUpdateWidget(covariant AddIncidentScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userProfile != widget.userProfile) {
+      if (_reporterController.text.isEmpty) {
+        _reporterController.text = widget.userProfile?.displayName ?? '';
+      }
+      if (_phoneController.text.isEmpty) {
+        _phoneController.text = widget.userProfile?.phone ?? '';
+      }
+    }
+  }
+
+  void _prefillReporter() {
+    _reporterController.text = widget.userProfile?.displayName ?? '';
+    _phoneController.text = widget.userProfile?.phone ?? '';
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _locationController.dispose();
     _descriptionController.dispose();
+    _reporterController.dispose();
+    _phoneController.dispose();
+    _evidenceController.dispose();
     super.dispose();
+  }
+
+  String _formatDate(DateTime date) {
+    const months = <String>[
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+  String _formatTime(DateTime date) {
+    final hour12 = date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final minute = date.minute.toString().padLeft(2, '0');
+    final period = date.hour >= 12 ? 'PM' : 'AM';
+    return '$hour12:$minute $period';
+  }
+
+  String _severityHint(IncidentSeverity severity) => switch (severity) {
+        IncidentSeverity.low => 'Minor issue — routine follow-up.',
+        IncidentSeverity.medium => 'Moderate impact — review soon.',
+        IncidentSeverity.high => 'Urgent priority — needs immediate attention.',
+      };
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _occurredAt.isAfter(now) ? now : _occurredAt,
+      firstDate: DateTime(now.year - 2),
+      lastDate: now,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _occurredAt = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _occurredAt.hour,
+        _occurredAt.minute,
+      );
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_occurredAt),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _occurredAt = DateTime(
+        _occurredAt.year,
+        _occurredAt.month,
+        _occurredAt.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
+  }
+
+  bool get _hasDraftInput {
+    return _titleController.text.trim().isNotEmpty ||
+        _locationController.text.trim().isNotEmpty ||
+        _descriptionController.text.trim().isNotEmpty ||
+        _evidenceController.text.trim().isNotEmpty;
+  }
+
+  Future<void> _confirmClear() async {
+    if (!_hasDraftInput) {
+      _resetForm();
+      return;
+    }
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear report draft?'),
+        content: const Text(
+          'All details entered in this incident form will be removed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (shouldClear == true && mounted) {
+      _resetForm();
+    }
+  }
+
+  void _resetForm() {
+    _titleController.clear();
+    _locationController.clear();
+    _descriptionController.clear();
+    _evidenceController.clear();
+    _prefillReporter();
+    setState(() {
+      _category = _categories.first;
+      _severity = IncidentSeverity.medium;
+      _status = IncidentStatus.pending;
+      _occurredAt = DateTime.now();
+      _isAnonymous = false;
+      _showValidationBanner = false;
+    });
+    _formKey.currentState?.reset();
   }
 
   void _submit() {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    final isValid = _formKey.currentState?.validate() ?? false;
+    if (!isValid) {
+      setState(() => _showValidationBanner = true);
       return;
     }
 
@@ -59,56 +213,156 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       status: _status,
       severity: _severity,
       createdAt: DateTime.now(),
+      occurredAt: _occurredAt,
+      reportedBy: _isAnonymous ? '' : _reporterController.text.trim(),
+      contactPhone: _isAnonymous ? '' : _phoneController.text.trim(),
+      isAnonymous: _isAnonymous,
+      evidenceNote: _evidenceController.text.trim(),
     );
 
     widget.onSubmitIncident(incident);
-
-    _titleController.clear();
-    _locationController.clear();
-    _descriptionController.clear();
-    setState(() {
-      _category = _categories.first;
-      _severity = IncidentSeverity.medium;
-      _status = IncidentStatus.pending;
-    });
-    _formKey.currentState?.reset();
+    _resetForm();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final severityColor = IncidentPalette.forSeverity(_severity);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Incident')),
+      appBar: AppBar(
+        title: const Text('Report Incident'),
+        actions: [
+          TextButton.icon(
+            onPressed: _confirmClear,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Clear'),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'New incident report',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Report ID header banner
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.brandGradient,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryBlue.withValues(alpha: 0.22),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Record details clearly so your team can track and resolve it.',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.report_gmailerrorred_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'New Incident Report',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Saved locally & synced to your Dashboard',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        'INC-${widget.nextIncidentNumber}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
+              if (_showValidationBanner) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: colors.onErrorContainer,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Please complete the highlighted required fields before submitting.',
+                          style: TextStyle(
+                            color: colors.onErrorContainer,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 16),
+
+              // Section 1: Incident Details
+              _SectionCard(
+                icon: Icons.description_outlined,
+                title: 'Incident details',
+                children: [
                   TextFormField(
                     controller: _titleController,
+                    maxLength: 80,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.sentences,
                     validator: (value) {
@@ -118,31 +372,12 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       return null;
                     },
                     decoration: const InputDecoration(
-                      labelText: 'Incident title',
+                      labelText: 'Incident title *',
                       hintText: 'e.g. Unauthorized door access',
                       prefixIcon: Icon(Icons.title_rounded),
                     ),
                   ),
                   const SizedBox(height: 14),
-
-                  TextFormField(
-                    controller: _locationController,
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    validator: (value) {
-                      if ((value?.trim() ?? '').isEmpty) {
-                        return 'Please enter the location';
-                      }
-                      return null;
-                    },
-                    decoration: const InputDecoration(
-                      labelText: 'Location',
-                      hintText: 'e.g. Main Lobby · Floor 1',
-                      prefixIcon: Icon(Icons.location_on_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
                   DropdownButtonFormField<String>(
                     initialValue: _category,
                     items: _categories
@@ -161,10 +396,86 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       prefixIcon: Icon(Icons.category_outlined),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    maxLength: 500,
+                    textCapitalization: TextCapitalization.sentences,
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.isEmpty) return 'Please describe the incident';
+                      if (text.length < 10) {
+                        return 'Add at least 10 characters of detail';
+                      }
+                      return null;
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Description *',
+                      hintText: 'Summarize what happened, who was involved, and immediate actions...',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
 
+              const SizedBox(height: 14),
+
+              // Section 2: Location & Time
+              _SectionCard(
+                icon: Icons.location_on_outlined,
+                title: 'Location & time',
+                children: [
+                  TextFormField(
+                    controller: _locationController,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    validator: (value) {
+                      if ((value?.trim() ?? '').isEmpty) {
+                        return 'Please enter the incident location';
+                      }
+                      return null;
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Location *',
+                      hintText: 'e.g. Main Lobby · Floor 1',
+                      prefixIcon: Icon(Icons.place_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _PickerTile(
+                          icon: Icons.calendar_today_rounded,
+                          label: 'Date',
+                          value: _formatDate(_occurredAt),
+                          onTap: _pickDate,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _PickerTile(
+                          icon: Icons.schedule_rounded,
+                          label: 'Time',
+                          value: _formatTime(_occurredAt),
+                          onTap: _pickTime,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 14),
+
+              // Section 3: Priority & Status
+              _SectionCard(
+                icon: Icons.flag_outlined,
+                title: 'Priority & status',
+                children: [
                   Text(
-                    'Severity',
+                    'Severity level',
                     style: textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: colors.onSurface,
@@ -185,8 +496,29 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       () => _severity = selection.first,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: severityColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _severityHint(_severity),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
-
                   Text(
                     'Initial status',
                     style: textTheme.labelLarge?.copyWith(
@@ -209,39 +541,216 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       () => _status = selection.first,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                ],
+              ),
 
-                  TextFormField(
-                    controller: _descriptionController,
-                    maxLines: 4,
-                    textCapitalization: TextCapitalization.sentences,
-                    validator: (value) {
-                      final text = value?.trim() ?? '';
-                      if (text.isEmpty) return 'Please describe the incident';
-                      if (text.length < 10) {
-                        return 'Add at least 10 characters of detail';
-                      }
-                      return null;
-                    },
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                      hintText: 'Summarize what happened and any immediate action taken...',
-                      alignLabelWithHint: true,
+              const SizedBox(height: 14),
+
+              // Section 4: Reporter & Confidentiality
+              _SectionCard(
+                icon: Icons.verified_user_outlined,
+                title: 'Reporter & confidentiality',
+                children: [
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: _isAnonymous,
+                    onChanged: (value) => setState(() => _isAnonymous = value),
+                    title: Text(
+                      'Report anonymously',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Hide your name and contact number on this report.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 22),
-
-                  FilledButton.icon(
-                    onPressed: _submit,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                  if (!_isAnonymous) ...[
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _reporterController,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Reported by',
+                        hintText: 'Your full name',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
                     ),
-                    icon: const Icon(Icons.add_task_rounded),
-                    label: const Text('Submit Report'),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      validator: (value) {
+                        if (_isAnonymous) return null;
+                        final phone = value?.trim() ?? '';
+                        if (phone.isEmpty) return null;
+                        if (!_phonePattern.hasMatch(phone)) {
+                          return 'Enter a valid contact number';
+                        }
+                        return null;
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'Contact phone (optional)',
+                        hintText: '+91 98765 43210',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _evidenceController,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      labelText: 'Evidence / reference note (optional)',
+                      hintText: 'e.g. CCTV cam #3, ticket ref, or photo ID',
+                      prefixIcon: Icon(Icons.attach_file_rounded),
+                    ),
                   ),
                 ],
               ),
+
+              const SizedBox(height: 20),
+
+              // Action buttons
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: _confirmClear,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(100, 52),
+                    ),
+                    child: const Text('Clear'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 19),
+                      label: const Text('Submit Report'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: colors.primary),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PickerTile extends StatelessWidget {
+  const _PickerTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Material(
+      color: isDark ? AppTheme.darkBackground : AppTheme.softBlueTint,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

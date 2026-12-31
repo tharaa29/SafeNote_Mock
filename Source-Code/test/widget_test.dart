@@ -74,8 +74,9 @@ void main() {
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Broken gate sensor');
-    await tester.enterText(fields.at(1), 'North Gate');
-    await tester.enterText(fields.at(2), 'Gate sensor did not trigger alarm on test.');
+    await tester.enterText(fields.at(1), 'Gate sensor did not trigger alarm on test.');
+    await tester.ensureVisible(fields.at(2));
+    await tester.enterText(fields.at(2), 'North Gate');
 
     final submitBtn = find.widgetWithText(FilledButton, 'Submit Report');
     await tester.ensureVisible(submitBtn);

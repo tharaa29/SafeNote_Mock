@@ -46,6 +46,11 @@ class Incident {
     required this.severity,
     required this.createdAt,
     this.updatedAt,
+    this.occurredAt,
+    this.reportedBy = '',
+    this.contactPhone = '',
+    this.isAnonymous = false,
+    this.evidenceNote = '',
   });
 
   final String id;
@@ -57,6 +62,17 @@ class Incident {
   final IncidentSeverity severity;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final DateTime? occurredAt;
+  final String reportedBy;
+  final String contactPhone;
+  final bool isAnonymous;
+  final String evidenceNote;
+
+  String get displayReporter {
+    if (isAnonymous) return 'Anonymous';
+    final trimmed = reportedBy.trim();
+    return trimmed.isNotEmpty ? trimmed : 'SafeNote User';
+  }
 
   Incident copyWith({
     String? id,
@@ -68,6 +84,11 @@ class Incident {
     IncidentSeverity? severity,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? occurredAt,
+    String? reportedBy,
+    String? contactPhone,
+    bool? isAnonymous,
+    String? evidenceNote,
   }) {
     return Incident(
       id: id ?? this.id,
@@ -79,6 +100,11 @@ class Incident {
       severity: severity ?? this.severity,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      occurredAt: occurredAt ?? this.occurredAt,
+      reportedBy: reportedBy ?? this.reportedBy,
+      contactPhone: contactPhone ?? this.contactPhone,
+      isAnonymous: isAnonymous ?? this.isAnonymous,
+      evidenceNote: evidenceNote ?? this.evidenceNote,
     );
   }
 
@@ -92,6 +118,11 @@ class Incident {
         'severity': severity.name,
         'createdAt': createdAt.toIso8601String(),
         if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+        if (occurredAt != null) 'occurredAt': occurredAt!.toIso8601String(),
+        'reportedBy': reportedBy,
+        'contactPhone': contactPhone,
+        'isAnonymous': isAnonymous,
+        'evidenceNote': evidenceNote,
       };
 
   factory Incident.fromJson(Map<String, dynamic> json) {
@@ -107,6 +138,13 @@ class Incident {
       updatedAt: json['updatedAt'] != null
           ? DateTime.tryParse(json['updatedAt'] as String)
           : null,
+      occurredAt: json['occurredAt'] != null
+          ? DateTime.tryParse(json['occurredAt'] as String)
+          : null,
+      reportedBy: json['reportedBy'] as String? ?? '',
+      contactPhone: json['contactPhone'] as String? ?? '',
+      isAnonymous: json['isAnonymous'] as bool? ?? false,
+      evidenceNote: json['evidenceNote'] as String? ?? '',
     );
   }
 }
