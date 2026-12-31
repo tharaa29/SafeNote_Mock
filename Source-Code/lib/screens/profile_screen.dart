@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/incident.dart';
 import '../models/user_profile.dart';
+import '../services/incident_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/safenote_logo.dart';
 
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({
+/// User profile, personal incident summary, theme mode, and app preferences.
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.onPreviewSplash,
     required this.onPreviewOnboarding,
+    required this.incidents,
     this.userProfile,
     required this.onSignOut,
   });
@@ -18,44 +23,110 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onPreviewSplash;
   final VoidCallback onPreviewOnboarding;
+  final List<Incident> incidents;
   final UserProfile? userProfile;
   final VoidCallback onSignOut;
+
+  String _initials() {
+    final name = userProfile?.fullName.trim() ?? '';
+    if (name.isEmpty) {
+      final email = userProfile?.email ?? 'S';
+      return email.isNotEmpty ? email[0].toUpperCase() : 'S';
+    }
+    final parts = name.split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final counts = IncidentCounts.fromList(incidents);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Profile')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
+          // User profile header card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const SafeNoteLogo(size: 72),
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      gradient: AppTheme.brandGradient,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _initials(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 14),
                   Text(
-                    'SafeNote',
+                    userProfile?.displayName ?? 'SafeNote User',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Version 1.0.0 · Blue-White Edition',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  if (userProfile != null && userProfile!.username.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '@${userProfile!.username}',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                  ],
+                  if (userProfile != null && userProfile!.email.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      userProfile!.email,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (userProfile != null && userProfile!.phone.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      userProfile!.phone,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  const Divider(height: 1),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _MiniStat(label: 'Total', value: '${counts.total}'),
+                      _MiniStat(label: 'Pending', value: '${counts.pending}'),
+                      _MiniStat(label: 'Ongoing', value: '${counts.ongoing}'),
+                      _MiniStat(label: 'Resolved', value: '${counts.resolved}'),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
+
           const SizedBox(height: 20),
           Text(
             'Appearance',
@@ -98,14 +169,13 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                     selected: {themeMode},
-                    onSelectionChanged: (selection) {
-                      onThemeModeChanged(selection.first);
-                    },
+                    onSelectionChanged: (selection) => onThemeModeChanged(selection.first),
                   ),
                 ],
               ),
             ),
           ),
+
           const SizedBox(height: 12),
           Card(
             clipBehavior: Clip.antiAlias,
@@ -169,15 +239,8 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Text(
-            'Account',
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 12),
           Card(
             clipBehavior: Clip.antiAlias,
             child: ListTile(
@@ -186,42 +249,71 @@ class SettingsScreen extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: colors.primaryContainer,
+                  color: colors.errorContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.person_rounded, color: colors.primary),
+                child: Icon(Icons.logout_rounded, color: colors.onErrorContainer),
               ),
               title: Text(
-                userProfile?.displayName ?? 'Local Account',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                'Sign Out',
                 style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colors.onSurface,
                 ),
               ),
               subtitle: Text(
-                userProfile == null
-                    ? 'Signed in on this device'
-                    : [
-                        if (userProfile!.username.isNotEmpty) '@${userProfile!.username}',
-                        userProfile!.email,
-                      ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                'Return to the SafeNote login screen',
                 style: textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
               ),
-              trailing: TextButton.icon(
-                onPressed: onSignOut,
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: const Text('Sign Out'),
-              ),
+              trailing: Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
+              onTap: onSignOut,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+          const Center(
+            child: SafeNoteBrandHeader(
+              logoSize: 34,
+              subtitle: 'Version 1.0.0 · Blue-White Edition',
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: colors.onSurface,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

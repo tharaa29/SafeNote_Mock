@@ -12,16 +12,16 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.isDarkMode,
     required this.onToggleTheme,
-    required this.onOpenNotes,
-    required this.onOpenVault,
+    required this.onOpenReports,
+    required this.onOpenAdd,
     required this.incidents,
     this.userProfile,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
-  final VoidCallback onOpenNotes;
-  final VoidCallback onOpenVault;
+  final VoidCallback onOpenReports;
+  final VoidCallback onOpenAdd;
   final List<Incident> incidents;
   final UserProfile? userProfile;
 
@@ -195,24 +195,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   runSpacing: 10,
                   children: [
                     FilledButton.icon(
-                      onPressed: widget.onOpenNotes,
+                      onPressed: widget.onOpenReports,
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: AppTheme.primaryBlue,
                       ),
-                      icon: const Icon(Icons.note_alt_rounded, size: 18),
-                      label: const Text('Open Notes'),
+                      icon: const Icon(Icons.assessment_rounded, size: 18),
+                      label: const Text('View Reports'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: widget.onOpenVault,
+                      onPressed: widget.onOpenAdd,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: BorderSide(
                           color: Colors.white.withValues(alpha: 0.65),
                         ),
                       ),
-                      icon: const Icon(Icons.shield_outlined, size: 18),
-                      label: const Text('Vault'),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                      label: const Text('Add Incident'),
                     ),
                   ],
                 ),

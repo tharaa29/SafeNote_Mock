@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/incident.dart';
 import 'models/user_profile.dart';
+import 'screens/add_incident_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/notes_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/settings_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/reports_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/splash_screen.dart';
-import 'screens/vault_screen.dart';
 import 'services/app_preferences.dart';
 import 'services/auth_service.dart';
 import 'services/incident_service.dart';
@@ -25,6 +25,9 @@ class SafeNoteApp extends StatefulWidget {
 }
 
 class _SafeNoteAppState extends State<SafeNoteApp> {
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
   ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
   _LaunchStage _stage = _LaunchStage.splash;
@@ -122,6 +125,33 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     });
   }
 
+  Future<void> _handleAddIncident(Incident incident) async {
+    final updated = <Incident>[incident, ..._incidents];
+    setState(() {
+      _incidents = updated;
+      _selectedIndex = 1; // Switch to Reports tab
+    });
+    await IncidentService.saveIncidents(updated);
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text('${incident.id} added to Reports'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  int _nextIncidentNumber() {
+    var maxNumber = 100;
+    for (final item in _incidents) {
+      final match = RegExp(r'(\d+)$').firstMatch(item.id);
+      if (match != null) {
+        final parsed = int.tryParse(match.group(1)!) ?? 0;
+        if (parsed > maxNumber) maxNumber = parsed;
+      }
+    }
+    return maxNumber + 1;
+  }
+
   void _replaySplash() {
     setState(() {
       _splashRunId++;
@@ -139,18 +169,25 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
       HomeScreen(
         isDarkMode: _themeMode == ThemeMode.dark,
         onToggleTheme: _toggleTheme,
-        onOpenNotes: () => setState(() => _selectedIndex = 1),
-        onOpenVault: () => setState(() => _selectedIndex = 2),
+        onOpenReports: () => setState(() => _selectedIndex = 1),
+        onOpenAdd: () => setState(() => _selectedIndex = 2),
         incidents: _incidents,
         userProfile: _userProfile,
       ),
-      const NotesScreen(),
-      const VaultScreen(),
-      SettingsScreen(
+      ReportsScreen(
+        incidents: _incidents,
+        onAddPressed: () => setState(() => _selectedIndex = 2),
+      ),
+      AddIncidentScreen(
+        nextIncidentNumber: _nextIncidentNumber(),
+        onSubmitIncident: _handleAddIncident,
+      ),
+      ProfileScreen(
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
         onPreviewSplash: _replaySplash,
         onPreviewOnboarding: _replayOnboarding,
+        incidents: _incidents,
         userProfile: _userProfile,
         onSignOut: _handleSignOut,
       ),
@@ -169,19 +206,19 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.note_alt_outlined),
-            selectedIcon: Icon(Icons.note_alt_rounded),
-            label: 'Notes',
+            icon: Icon(Icons.assessment_outlined),
+            selectedIcon: Icon(Icons.assessment_rounded),
+            label: 'Reports',
           ),
           NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield_rounded),
-            label: 'Vault',
+            icon: Icon(Icons.add_circle_outline_rounded),
+            selectedIcon: Icon(Icons.add_circle_rounded),
+            label: 'Add',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Settings',
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
           ),
         ],
       ),
@@ -211,6 +248,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
 
     return MaterialApp(
       title: 'SafeNote',
+      scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
