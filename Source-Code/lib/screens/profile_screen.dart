@@ -17,6 +17,8 @@ class ProfileScreen extends StatelessWidget {
     required this.incidents,
     this.userProfile,
     required this.onSignOut,
+    this.notificationsEnabled = true,
+    this.onNotificationsEnabledChanged,
   });
 
   final ThemeMode themeMode;
@@ -26,6 +28,8 @@ class ProfileScreen extends StatelessWidget {
   final List<Incident> incidents;
   final UserProfile? userProfile;
   final VoidCallback onSignOut;
+  final bool notificationsEnabled;
+  final ValueChanged<bool>? onNotificationsEnabledChanged;
 
   String _initials() {
     final name = userProfile?.fullName.trim() ?? '';
@@ -207,6 +211,46 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          if (onNotificationsEnabledChanged != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile.adaptive(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                secondary: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.notifications_active_outlined,
+                    color: colors.primary,
+                  ),
+                ),
+                title: Text(
+                  'Incident update alerts',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Notify when reports are added, updated, or resolved',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                value: notificationsEnabled,
+                onChanged: onNotificationsEnabledChanged,
+              ),
+            ),
+          ],
 
           const SizedBox(height: 12),
           Card(

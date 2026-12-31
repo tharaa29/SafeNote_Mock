@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:safenote/app.dart';
+import 'package:safenote/models/app_notification.dart';
 import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/models/incident_filter.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
 import 'package:safenote/screens/incident_details_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
+import 'package:safenote/screens/notifications_screen.dart';
 import 'package:safenote/screens/onboarding_screen.dart';
 import 'package:safenote/screens/profile_screen.dart';
 import 'package:safenote/screens/reports_screen.dart';
@@ -127,6 +129,37 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('AppNotification serializes and NotificationsScreen marks all read', (tester) async {
+    final sample = AppNotification(
+      id: 'NTF-9',
+      title: 'Status updated to Resolved',
+      message: 'INC-103 closed.',
+      type: NotificationType.statusChanged,
+      incidentId: 'INC-103',
+      createdAt: DateTime(2026, 12, 31, 12, 0),
+    );
+    final decoded = AppNotification.fromJson(sample.toJson());
+    expect(decoded.incidentId, 'INC-103');
+    expect(decoded.isRead, isFalse);
+
+    SharedPreferences.setMockInitialValues({
+      AppPreferences.onboardingCompleteKey: true,
+      'safenote_auth_signed_in': true,
+      'safenote_auth_email': 'alice@safenote.app',
+    });
+    await tester.pumpWidget(const SafeNoteApp());
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(find.text('Critical incident flagged'), findsOneWidget);
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark all read'), findsNothing);
   });
 
   testWidgets('IncidentFilterCriteria filters by category, date, severity, and status', (tester) async {

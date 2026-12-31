@@ -20,6 +20,8 @@ class HomeScreen extends StatefulWidget {
     this.userProfile,
     this.onUpdateIncident,
     this.onDeleteIncident,
+    this.unreadNotifications = 0,
+    this.onOpenNotifications,
   });
 
   final bool isDarkMode;
@@ -30,6 +32,8 @@ class HomeScreen extends StatefulWidget {
   final UserProfile? userProfile;
   final ValueChanged<Incident>? onUpdateIncident;
   final ValueChanged<String>? onDeleteIncident;
+  final int unreadNotifications;
+  final ValueChanged<BuildContext>? onOpenNotifications;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -83,7 +87,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 tooltip: 'Search incidents',
                 icon: const Icon(Icons.search_rounded),
               ),
-              const SizedBox(width: 4),
+              if (widget.onOpenNotifications != null)
+                Badge(
+                  isLabelVisible: widget.unreadNotifications > 0,
+                  label: Text('${widget.unreadNotifications}'),
+                  child: IconButton(
+                    onPressed: () => widget.onOpenNotifications!(context),
+                    tooltip: 'Notifications',
+                    icon: const Icon(Icons.notifications_outlined),
+                  ),
+                ),
+              const SizedBox(width: 2),
               IconButton.filledTonal(
                 onPressed: widget.onToggleTheme,
                 tooltip: widget.isDarkMode
