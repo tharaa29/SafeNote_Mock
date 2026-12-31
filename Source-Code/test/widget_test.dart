@@ -7,6 +7,7 @@ import 'package:safenote/models/app_notification.dart';
 import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/models/incident_filter.dart';
+import 'package:safenote/models/user_profile.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
 import 'package:safenote/screens/analytics_screen.dart';
 import 'package:safenote/screens/incident_details_screen.dart';
@@ -131,6 +132,32 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('Profile updates persist and Dark Mode preference is saved', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await AuthService.register(
+      email: 'alice@safenote.app',
+      password: 'Password123',
+      rememberMe: true,
+      fullName: 'Alice Smith',
+      username: 'alice_s',
+    );
+    await AuthService.updateProfile(
+      const UserProfile(
+        fullName: 'Alice Johnson',
+        username: 'alice_j',
+        email: 'alice@safenote.app',
+        phone: '+1 555 999 0000',
+      ),
+    );
+    final updated = await AuthService.getUserProfile();
+    expect(updated?.fullName, 'Alice Johnson');
+    expect(updated?.username, 'alice_j');
+    expect(updated?.phone, '+1 555 999 0000');
+
+    await AppPreferences.setThemeMode(ThemeMode.dark);
+    expect(await AppPreferences.getThemeMode(), ThemeMode.dark);
   });
 
   testWidgets('PdfReportService builds valid single and multi-incident PDF 1.4 bytes', (tester) async {

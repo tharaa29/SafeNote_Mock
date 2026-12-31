@@ -58,6 +58,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
 
   Future<void> _loadPreferences() async {
     final completed = await AppPreferences.isOnboardingComplete();
+    final savedThemeMode = await AppPreferences.getThemeMode();
     final signedIn = await AuthService.isSignedIn();
     final profile = await AuthService.getUserProfile();
     final incidents = await IncidentService.loadIncidents();
@@ -67,6 +68,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
     _notificationsNotifier.value = notifications;
     setState(() {
       _onboardingComplete = completed;
+      _themeMode = savedThemeMode;
       _isSignedIn = signedIn;
       _userProfile = signedIn ? profile : null;
       _incidents = incidents;
@@ -160,12 +162,26 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
 
   void _setThemeMode(ThemeMode mode) {
     setState(() => _themeMode = mode);
+    AppPreferences.setThemeMode(mode);
   }
 
   void _toggleTheme() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    });
+    final next = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    _setThemeMode(next);
+  }
+
+  Future<void> _handleUpdateProfile(UserProfile profile) async {
+    setState(() => _userProfile = profile);
+    final saved = await AuthService.updateProfile(profile);
+    if (!mounted) return;
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? 'Profile updated' : 'Could not save profile changes',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _completeSplash() {
@@ -367,6 +383,7 @@ class _SafeNoteAppState extends State<SafeNoteApp> {
         onPreviewOnboarding: _replayOnboarding,
         incidents: _incidents,
         userProfile: _userProfile,
+        onUpdateProfile: _handleUpdateProfile,
         onSignOut: _handleSignOut,
         notificationsEnabled: _notificationsEnabled,
         onNotificationsEnabledChanged: _setNotificationsEnabled,

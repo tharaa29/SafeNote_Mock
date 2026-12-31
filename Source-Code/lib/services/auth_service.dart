@@ -181,6 +181,21 @@ abstract final class AuthService {
     }
   }
 
+  static Future<bool> updateProfile(UserProfile profile) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_fullNameKey, profile.fullName.trim());
+      await prefs.setString(_usernameKey, profile.username.trim().toLowerCase());
+      await prefs.setString(_phoneKey, profile.phone.trim());
+      if (profile.email.trim().isNotEmpty) {
+        await prefs.setString(_emailKey, profile.email.trim().toLowerCase());
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> signOut() async {
     try {
       final prefs = await SharedPreferences.getInstance();

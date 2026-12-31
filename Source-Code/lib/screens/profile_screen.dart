@@ -4,9 +4,10 @@ import '../models/incident.dart';
 import '../models/user_profile.dart';
 import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/edit_profile_sheet.dart';
 import '../widgets/safenote_logo.dart';
 
-/// User profile, personal incident summary, theme mode, and app preferences.
+/// User profile management, Dark Mode / theme settings, notifications, and logout.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -16,6 +17,7 @@ class ProfileScreen extends StatelessWidget {
     required this.onPreviewOnboarding,
     required this.incidents,
     this.userProfile,
+    this.onUpdateProfile,
     required this.onSignOut,
     this.notificationsEnabled = true,
     this.onNotificationsEnabledChanged,
@@ -27,6 +29,7 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onPreviewOnboarding;
   final List<Incident> incidents;
   final UserProfile? userProfile;
+  final ValueChanged<UserProfile>? onUpdateProfile;
   final VoidCallback onSignOut;
   final bool notificationsEnabled;
   final ValueChanged<bool>? onNotificationsEnabledChanged;
@@ -42,16 +45,75 @@ class ProfileScreen extends StatelessWidget {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  Future<void> _openEditProfile(BuildContext context) async {
+    if (onUpdateProfile == null) return;
+    final initial = userProfile ??
+        const UserProfile(
+          fullName: '',
+          username: '',
+          email: 'user@safenote.app',
+        );
+    final updated = await showEditProfileSheet(
+      context,
+      initialProfile: initial,
+    );
+    if (updated != null) {
+      onUpdateProfile!(updated);
+    }
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final colors = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(Icons.logout_rounded, color: colors.error, size: 30),
+        title: const Text('Log out of SafeNote?'),
+        content: const Text(
+          'Your encrypted incident reports remain safely stored on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      onSignOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final counts = IncidentCounts.fromList(incidents);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile & Settings'),
+        actions: [
+          if (onUpdateProfile != null)
+            IconButton(
+              onPressed: () => _openEditProfile(context),
+              tooltip: 'Edit profile',
+              icon: const Icon(Icons.edit_outlined),
+            ),
+        ],
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: [
           // User profile header card
           Card(
@@ -60,8 +122,8 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 74,
+                    height: 74,
                     decoration: const BoxDecoration(
                       gradient: AppTheme.brandGradient,
                       shape: BoxShape.circle,
@@ -71,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
                       _initials(),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 26,
+                        fontSize: 27,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -112,6 +174,14 @@ class ProfileScreen extends StatelessWidget {
                       style: textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
+                    ),
+                  ],
+                  if (onUpdateProfile != null) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => _openEditProfile(context),
+                      icon: const Icon(Icons.edit_outlined, size: 17),
+                      label: const Text('Edit Profile'),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -173,47 +243,100 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Theme Mode',
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile.adaptive(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  secondary: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                      color: colors.primary,
+                    ),
+                  ),
+                  title: Text(
+                    'Dark Mode',
                     style: textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        icon: Icon(Icons.light_mode_rounded),
-                        label: Text('Light'),
+                  subtitle: Text(
+                    isDark
+                        ? 'Deep navy theme active'
+                        : 'Signature blue-white theme active',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  value: isDark,
+                  onChanged: (enabled) => onThemeModeChanged(
+                    enabled ? ThemeMode.dark : ThemeMode.light,
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Theme Preference',
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        icon: Icon(Icons.dark_mode_rounded),
-                        label: Text('Dark'),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        icon: Icon(Icons.settings_brightness_rounded),
-                        label: Text('System'),
+                      const SizedBox(height: 10),
+                      SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            icon: Icon(Icons.light_mode_rounded),
+                            label: Text('Light'),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            icon: Icon(Icons.dark_mode_rounded),
+                            label: Text('Dark'),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            icon: Icon(Icons.settings_brightness_rounded),
+                            label: Text('System'),
+                          ),
+                        ],
+                        selected: {themeMode},
+                        onSelectionChanged: (selection) =>
+                            onThemeModeChanged(selection.first),
                       ),
                     ],
-                    selected: {themeMode},
-                    onSelectionChanged: (selection) => onThemeModeChanged(selection.first),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
           if (onNotificationsEnabledChanged != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
+            Text(
+              'Preferences',
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
             Card(
               clipBehavior: Clip.antiAlias,
               child: SwitchListTile.adaptive(
@@ -331,7 +454,7 @@ class ProfileScreen extends StatelessWidget {
                 child: Icon(Icons.logout_rounded, color: colors.onErrorContainer),
               ),
               title: Text(
-                'Sign Out',
+                'Log Out',
                 style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colors.onSurface,
@@ -344,7 +467,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               trailing: Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
-              onTap: onSignOut,
+              onTap: () => _confirmLogout(context),
             ),
           ),
 
