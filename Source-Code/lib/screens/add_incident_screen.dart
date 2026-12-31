@@ -5,6 +5,7 @@ import '../models/incident_category.dart';
 import '../models/user_profile.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_utils.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/photo_attachment_section.dart';
 
@@ -41,6 +42,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
   IncidentSeverity _severity = IncidentSeverity.medium;
   IncidentStatus _status = IncidentStatus.pending;
   DateTime _occurredAt = DateTime.now();
+  bool _autoTimestamp = true;
   bool _isAnonymous = false;
   bool _showValidationBanner = false;
   List<IncidentPhoto> _photos = const <IncidentPhoto>[];
@@ -84,21 +86,6 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     _phoneController.dispose();
     _evidenceController.dispose();
     super.dispose();
-  }
-
-  String _formatDate(DateTime date) {
-    const months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
-  String _formatTime(DateTime date) {
-    final hour12 = date.hour % 12 == 0 ? 12 : date.hour % 12;
-    final minute = date.minute.toString().padLeft(2, '0');
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-    return '$hour12:$minute $period';
   }
 
   String _severityHint(IncidentSeverity severity) => switch (severity) {
@@ -232,6 +219,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       _severity = IncidentSeverity.medium;
       _status = IncidentStatus.pending;
       _occurredAt = DateTime.now();
+      _autoTimestamp = true;
       _isAnonymous = false;
       _showValidationBanner = false;
       _photos = const <IncidentPhoto>[];
@@ -258,6 +246,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
             ? customLabel
             : _category.label;
 
+    final recordedNow = DateTime.now();
     final incident = Incident(
       id: 'INC-${widget.nextIncidentNumber}',
       title: _titleController.text.trim(),
@@ -266,8 +255,8 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       location: _locationController.text.trim(),
       status: _status,
       severity: _severity,
-      createdAt: DateTime.now(),
-      occurredAt: _occurredAt,
+      createdAt: recordedNow,
+      occurredAt: _autoTimestamp ? recordedNow : _occurredAt,
       reportedBy: _isAnonymous ? '' : _reporterController.text.trim(),
       contactPhone: _isAnonymous ? '' : _phoneController.text.trim(),
       isAnonymous: _isAnonymous,
@@ -607,27 +596,107 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _PickerTile(
-                          icon: Icons.calendar_today_rounded,
-                          label: 'Date',
-                          value: _formatDate(_occurredAt),
-                          onTap: _pickDate,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 18,
+                          color: colors.primary,
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _PickerTile(
-                          icon: Icons.schedule_rounded,
-                          label: 'Time',
-                          value: _formatTime(_occurredAt),
-                          onTap: _pickTime,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'Date & time',
+                                    style: textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  if (_autoTimestamp)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.primary,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: const Text(
+                                        'AUTO',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                _autoTimestamp
+                                    ? 'Recorded automatically (${DateTimeUtils.formatDateTime(_occurredAt)})'
+                                    : DateTimeUtils.formatDateTime(_occurredAt),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _autoTimestamp = !_autoTimestamp;
+                            if (_autoTimestamp) {
+                              _occurredAt = DateTime.now();
+                            }
+                          }),
+                          child: Text(_autoTimestamp ? 'Adjust' : 'Auto'),
+                        ),
+                      ],
+                    ),
                   ),
+                  if (!_autoTimestamp) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _PickerTile(
+                            icon: Icons.calendar_today_rounded,
+                            label: 'Date',
+                            value: DateTimeUtils.formatDate(_occurredAt),
+                            onTap: _pickDate,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _PickerTile(
+                            icon: Icons.schedule_rounded,
+                            label: 'Time',
+                            value: DateTimeUtils.formatTime(_occurredAt),
+                            onTap: _pickTime,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
 

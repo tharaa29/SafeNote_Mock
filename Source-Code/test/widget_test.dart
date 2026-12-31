@@ -15,6 +15,7 @@ import 'package:safenote/screens/splash_screen.dart';
 import 'package:safenote/services/app_preferences.dart';
 import 'package:safenote/services/auth_service.dart';
 import 'package:safenote/services/incident_service.dart';
+import 'package:safenote/utils/date_time_utils.dart';
 
 void main() {
   testWidgets('SafeNote launches with splash screen logo and tagline', (tester) async {
@@ -152,6 +153,17 @@ void main() {
     final decoded = Incident.fromJson(item.toJson());
     expect(decoded.hasCoordinates, isTrue);
     expect(decoded.formattedCoordinates, '11.01684, 76.95582');
+  });
+
+  testWidgets('DateTimeUtils formats date, time, and relative labels accurately', (tester) async {
+    final dt = DateTime(2026, 12, 31, 14, 5);
+    expect(DateTimeUtils.formatDate(dt), 'Dec 31, 2026');
+    expect(DateTimeUtils.formatTime(dt), '2:05 PM');
+    expect(DateTimeUtils.formatDateTime(dt), 'Dec 31, 2026 · 2:05 PM');
+    expect(
+      DateTimeUtils.formatRelative(dt.subtract(const Duration(minutes: 12)), now: dt),
+      '12m ago',
+    );
   });
 
   testWidgets('AddIncidentScreen exposes Take Photo, Upload Photo, and GPS controls', (tester) async {

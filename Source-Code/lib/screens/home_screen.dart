@@ -4,6 +4,7 @@ import '../models/incident.dart';
 import '../models/user_profile.dart';
 import '../services/incident_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_utils.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/photo_attachment_section.dart';
@@ -38,14 +39,6 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _statusFilter = _statusFilter == status ? null : status;
     });
-  }
-
-  String _formatRelativeTime(DateTime timestamp) {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
   }
 
   @override
@@ -402,7 +395,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _IncidentPreviewCard(
                   incident: incident,
-                  timeLabel: _formatRelativeTime(incident.createdAt),
+                  timeLabel: DateTimeUtils.formatRelative(
+                    incident.occurredAt ?? incident.createdAt,
+                  ),
                 ),
               ),
             ),

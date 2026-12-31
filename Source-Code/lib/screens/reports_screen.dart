@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
 import '../models/incident_category.dart';
+import '../utils/date_time_utils.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/photo_attachment_section.dart';
@@ -25,14 +26,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
   IncidentStatus? _selectedStatus;
   IncidentCategory? _selectedCategory;
   IncidentSeverity? _selectedSeverity;
-
-  String _formatDate(DateTime date) {
-    const months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -291,11 +284,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   IncidentSeverityBadge(
                                     severity: incident.severity,
                                   ),
-                                  const SizedBox(width: 8),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.schedule_rounded,
+                                    size: 13,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    _formatDate(incident.createdAt),
+                                    DateTimeUtils.formatDateTime(
+                                      incident.occurredAt ?? incident.createdAt,
+                                    ),
                                     style: textTheme.labelSmall?.copyWith(
                                       color: colors.onSurfaceVariant,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ],
