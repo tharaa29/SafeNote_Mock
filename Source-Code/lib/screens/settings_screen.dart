@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/user_profile.dart';
 import '../widgets/safenote_logo.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -9,7 +10,7 @@ class SettingsScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onPreviewSplash,
     required this.onPreviewOnboarding,
-    this.userEmail,
+    this.userProfile,
     required this.onSignOut,
   });
 
@@ -17,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onPreviewSplash;
   final VoidCallback onPreviewOnboarding;
-  final String? userEmail;
+  final UserProfile? userProfile;
   final VoidCallback onSignOut;
 
   @override
@@ -191,7 +192,7 @@ class SettingsScreen extends StatelessWidget {
                 child: Icon(Icons.person_rounded, color: colors.primary),
               ),
               title: Text(
-                userEmail ?? 'Local Account',
+                userProfile?.displayName ?? 'Local Account',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.titleSmall?.copyWith(
@@ -200,7 +201,14 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               subtitle: Text(
-                'Signed in on this device',
+                userProfile == null
+                    ? 'Signed in on this device'
+                    : [
+                        if (userProfile!.username.isNotEmpty) '@${userProfile!.username}',
+                        userProfile!.email,
+                      ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

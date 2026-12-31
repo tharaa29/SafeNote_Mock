@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/user_profile.dart';
+
 /// Result returned by [AuthService.signIn] and [AuthService.register].
 class AuthResult {
   const AuthResult._({
@@ -34,6 +36,9 @@ class AuthResult {
 /// Also enforces a temporary cooldown after 5 consecutive failed sign-in attempts.
 abstract final class AuthService {
   static const String _emailKey = 'safenote_auth_email';
+  static const String _fullNameKey = 'safenote_auth_full_name';
+  static const String _usernameKey = 'safenote_auth_username';
+  static const String _phoneKey = 'safenote_auth_phone';
   static const String _saltKey = 'safenote_auth_salt';
   static const String _passwordHashKey = 'safenote_auth_password_hash';
   static const String _signedInKey = 'safenote_auth_signed_in';
@@ -84,10 +89,29 @@ abstract final class AuthService {
     }
   }
 
+  static Future<UserProfile?> getUserProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final email = prefs.getString(_emailKey);
+      if (email == null || email.isEmpty) return null;
+      return UserProfile(
+        fullName: prefs.getString(_fullNameKey) ?? '',
+        username: prefs.getString(_usernameKey) ?? '',
+        email: email,
+        phone: prefs.getString(_phoneKey) ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<AuthResult> register({
     required String email,
     required String password,
     required bool rememberMe,
+    String fullName = '',
+    String username = '',
+    String phone = '',
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
     final salt = _generateSalt();
@@ -96,6 +120,9 @@ abstract final class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_emailKey, normalizedEmail);
+      await prefs.setString(_fullNameKey, fullName.trim());
+      await prefs.setString(_usernameKey, username.trim());
+      await prefs.setString(_phoneKey, phone.trim());
       await prefs.setString(_saltKey, salt);
       await prefs.setString(_passwordHashKey, digest);
       await prefs.setBool(_signedInKey, rememberMe);
@@ -179,6 +206,9 @@ abstract final class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_emailKey);
+      await prefs.remove(_fullNameKey);
+      await prefs.remove(_usernameKey);
+      await prefs.remove(_phoneKey);
       await prefs.remove(_saltKey);
       await prefs.remove(_passwordHashKey);
       await prefs.setBool(_signedInKey, false);
