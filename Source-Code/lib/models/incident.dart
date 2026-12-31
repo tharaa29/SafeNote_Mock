@@ -20,7 +20,8 @@ enum IncidentStatus {
 enum IncidentSeverity {
   low('Low'),
   medium('Medium'),
-  high('High');
+  high('High'),
+  critical('Critical');
 
   const IncidentSeverity(this.label);
 

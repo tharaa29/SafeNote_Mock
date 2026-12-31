@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:safenote/app.dart';
+import 'package:safenote/models/incident.dart';
 import 'package:safenote/models/incident_category.dart';
 import 'package:safenote/screens/add_incident_screen.dart';
 import 'package:safenote/screens/login_screen.dart';
@@ -119,6 +120,12 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('IncidentSeverity includes Low, Medium, High, and Critical', (tester) async {
+    final labels = IncidentSeverity.values.map((s) => s.label).toList();
+    expect(labels, <String>['Low', 'Medium', 'High', 'Critical']);
+    expect(IncidentSeverity.fromName('critical'), IncidentSeverity.critical);
   });
 
   testWidgets('AuthService saves user profile and verifies hashed password', (tester) async {

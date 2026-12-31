@@ -58,7 +58,7 @@ abstract final class IncidentService {
         category: 'Security',
         location: 'Lab Block B',
         status: IncidentStatus.pending,
-        severity: IncidentSeverity.high,
+        severity: IncidentSeverity.critical,
         createdAt: now.subtract(const Duration(minutes: 42)),
       ),
       Incident(

@@ -97,6 +97,7 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
         IncidentSeverity.low => 'Minor issue — routine follow-up.',
         IncidentSeverity.medium => 'Moderate impact — review soon.',
         IncidentSeverity.high => 'Urgent priority — needs immediate attention.',
+        IncidentSeverity.critical => 'Critical emergency — escalate immediately.',
       };
 
   Future<void> _pickDate() async {
@@ -513,19 +514,34 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  SegmentedButton<IncidentSeverity>(
-                    segments: IncidentSeverity.values
-                        .map(
-                          (sev) => ButtonSegment<IncidentSeverity>(
-                            value: sev,
-                            label: Text(sev.label),
-                          ),
-                        )
-                        .toList(),
-                    selected: {_severity},
-                    onSelectionChanged: (selection) => setState(
-                      () => _severity = selection.first,
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: IncidentSeverity.values.map((sev) {
+                      final isSelected = _severity == sev;
+                      final color = IncidentPalette.forSeverity(sev);
+                      return ChoiceChip(
+                        avatar: Icon(
+                          IncidentPalette.iconForSeverity(sev),
+                          size: 16,
+                          color: isSelected ? color : colors.onSurfaceVariant,
+                        ),
+                        label: Text(sev.label),
+                        selected: isSelected,
+                        showCheckmark: false,
+                        selectedColor: color.withValues(alpha: 0.16),
+                        side: BorderSide(
+                          color: isSelected ? color : colors.outlineVariant,
+                          width: isSelected ? 1.4 : 1,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected ? color : colors.onSurface,
+                        ),
+                        onSelected: (_) => setState(() => _severity = sev),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 8),
                   Row(

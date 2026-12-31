@@ -52,6 +52,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final counts = IncidentCounts.fromList(widget.incidents);
+    final openCriticalCount = widget.incidents
+        .where(
+          (i) =>
+              i.severity == IncidentSeverity.critical &&
+              i.status != IncidentStatus.resolved,
+        )
+        .length;
 
     final filteredIncidents = _statusFilter == null
         ? widget.incidents
@@ -306,6 +313,41 @@ class _HomeScreenState extends State<HomeScreen> {
           // Proportional status distribution bar
           IncidentDistributionBar(counts: counts),
 
+          if (openCriticalCount > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: IncidentPalette.forSeverity(IncidentSeverity.critical)
+                    .withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.18 : 0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: IncidentPalette.forSeverity(IncidentSeverity.critical)
+                      .withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.priority_high_rounded,
+                    color: IncidentPalette.forSeverity(IncidentSeverity.critical),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '$openCriticalCount open Critical incident${openCriticalCount == 1 ? '' : 's'} require${openCriticalCount == 1 ? 's' : ''} immediate attention.',
+                      style: textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: IncidentPalette.forSeverity(IncidentSeverity.critical),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           const SizedBox(height: 22),
 
           // Recent incidents list
@@ -382,7 +424,6 @@ class _IncidentPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final severityColor = IncidentPalette.forSeverity(incident.severity);
     final statusColor = IncidentPalette.forStatus(incident.status);
 
     return Card(
@@ -449,24 +490,8 @@ class _IncidentPreviewCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: severityColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  incident.severity.label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: severityColor,
-                  ),
-                ),
-                const SizedBox(width: 10),
+                IncidentSeverityBadge(severity: incident.severity),
+                const SizedBox(width: 8),
                 Text(
                   timeLabel,
                   style: textTheme.labelSmall?.copyWith(

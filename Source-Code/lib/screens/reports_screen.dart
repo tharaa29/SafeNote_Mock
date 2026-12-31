@@ -5,7 +5,7 @@ import '../models/incident_category.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
 
-/// Displays all tracked SafeNote incidents with status and category filtering.
+/// Displays all tracked SafeNote incidents with status, category, and severity filtering.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({
     super.key,
@@ -23,6 +23,7 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   IncidentStatus? _selectedStatus;
   IncidentCategory? _selectedCategory;
+  IncidentSeverity? _selectedSeverity;
 
   String _formatDate(DateTime date) {
     const months = <String>[
@@ -42,10 +43,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
           _selectedStatus == null || incident.status == _selectedStatus;
       final matchesCategory = _selectedCategory == null ||
           IncidentCategory.fromLabel(incident.category) == _selectedCategory;
-      return matchesStatus && matchesCategory;
+      final matchesSeverity =
+          _selectedSeverity == null || incident.severity == _selectedSeverity;
+      return matchesStatus && matchesCategory && matchesSeverity;
     }).toList();
 
-    final hasFilters = _selectedStatus != null || _selectedCategory != null;
+    final hasFilters = _selectedStatus != null ||
+        _selectedCategory != null ||
+        _selectedSeverity != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -56,6 +61,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onPressed: () => setState(() {
                 _selectedStatus = null;
                 _selectedCategory = null;
+                _selectedSeverity = null;
               }),
               child: const Text('Reset'),
             ),
@@ -99,7 +105,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // Category filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: Row(
               children: [
                 _FilterPill(
@@ -119,6 +125,36 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       onTap: () => setState(() {
                         _selectedCategory =
                             _selectedCategory == category ? null : category;
+                      }),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          // Severity priority filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Row(
+              children: [
+                _FilterPill(
+                  label: 'All Priorities',
+                  selected: _selectedSeverity == null,
+                  onTap: () => setState(() => _selectedSeverity = null),
+                ),
+                const SizedBox(width: 8),
+                ...IncidentSeverity.values.map((severity) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterPill(
+                      label: severity.label,
+                      icon: IncidentPalette.iconForSeverity(severity),
+                      selected: _selectedSeverity == severity,
+                      color: IncidentPalette.forSeverity(severity),
+                      onTap: () => setState(() {
+                        _selectedSeverity =
+                            _selectedSeverity == severity ? null : severity;
                       }),
                     ),
                   );
@@ -175,8 +211,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final incident = filtered[index];
-                      final severityColor =
-                          IncidentPalette.forSeverity(incident.severity);
 
                       return Card(
                         child: Padding(
@@ -241,24 +275,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                       ),
                                     ),
                                   ),
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: severityColor,
-                                      shape: BoxShape.circle,
-                                    ),
+                                  IncidentSeverityBadge(
+                                    severity: incident.severity,
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    incident.severity.label,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: severityColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 8),
                                   Text(
                                     _formatDate(incident.createdAt),
                                     style: textTheme.labelSmall?.copyWith(

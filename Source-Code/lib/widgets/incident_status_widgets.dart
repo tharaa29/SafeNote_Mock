@@ -26,7 +26,15 @@ abstract final class IncidentPalette {
   static Color forSeverity(IncidentSeverity severity) => switch (severity) {
         IncidentSeverity.low => const Color(0xFF64748B),
         IncidentSeverity.medium => const Color(0xFFD97706),
-        IncidentSeverity.high => const Color(0xFFDC2626),
+        IncidentSeverity.high => const Color(0xFFEA580C),
+        IncidentSeverity.critical => const Color(0xFFDC2626),
+      };
+
+  static IconData iconForSeverity(IncidentSeverity severity) => switch (severity) {
+        IncidentSeverity.low => Icons.arrow_downward_rounded,
+        IncidentSeverity.medium => Icons.remove_rounded,
+        IncidentSeverity.high => Icons.arrow_upward_rounded,
+        IncidentSeverity.critical => Icons.priority_high_rounded,
       };
 }
 
@@ -275,6 +283,45 @@ class IncidentStatusBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             status.label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact pill badge representing an [IncidentSeverity] priority level.
+class IncidentSeverityBadge extends StatelessWidget {
+  const IncidentSeverityBadge({super.key, required this.severity});
+
+  final IncidentSeverity severity;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = IncidentPalette.forSeverity(severity);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.22 : 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: severity == IncidentSeverity.critical
+            ? Border.all(color: color.withValues(alpha: 0.45))
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(IncidentPalette.iconForSeverity(severity), size: 12, color: color),
+          const SizedBox(width: 3),
+          Text(
+            severity.label,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
