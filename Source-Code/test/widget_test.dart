@@ -21,6 +21,7 @@ import 'package:safenote/services/app_preferences.dart';
 import 'package:safenote/services/auth_service.dart';
 import 'package:safenote/services/incident_database.dart';
 import 'package:safenote/services/incident_service.dart';
+import 'package:safenote/services/pdf_report_service.dart';
 import 'package:safenote/utils/crypto_utils.dart';
 import 'package:safenote/utils/date_time_utils.dart';
 import 'package:safenote/utils/incident_search.dart';
@@ -130,6 +131,23 @@ void main() {
     expect(labels, containsAll(<String>['Accident', 'Security', 'Technical', 'Workplace', 'Other']));
     expect(IncidentCategory.fromLabel('IT Ops'), IncidentCategory.technical);
     expect(IncidentCategory.fromLabel('General'), IncidentCategory.other);
+  });
+
+  testWidgets('PdfReportService builds valid single and multi-incident PDF 1.4 bytes', (tester) async {
+    final incidents = IncidentService.defaultIncidents();
+    final single = PdfReportService.generateIncidentPdf(incidents.first);
+    final singleHeader = String.fromCharCodes(single.bytes.take(8));
+    final singleTail = String.fromCharCodes(single.bytes.skip(single.bytes.length - 6));
+    expect(singleHeader, '%PDF-1.4');
+    expect(singleTail.trim(), '%%EOF');
+    expect(single.pageCount, 1);
+    expect(single.fileName, 'SafeNote_INC-101.pdf');
+
+    final summary = PdfReportService.generateSummaryPdf(incidents);
+    final summaryHeader = String.fromCharCodes(summary.bytes.take(8));
+    expect(summaryHeader, '%PDF-1.4');
+    expect(summary.pageCount, greaterThanOrEqualTo(1));
+    expect(summary.fileName, 'SafeNote_Summary_Report.pdf');
   });
 
   testWidgets('AnalyticsScreen displays status, trend, priority, and category charts', (tester) async {

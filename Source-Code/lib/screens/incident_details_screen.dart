@@ -2,10 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
+import '../services/pdf_report_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_time_utils.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/pdf_export_sheet.dart';
 import '../widgets/status_tracker_stepper.dart';
 import 'add_incident_screen.dart';
 
@@ -162,6 +164,11 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
     widget.onDeleteIncident!(id);
   }
 
+  Future<void> _exportPdf() async {
+    final doc = PdfReportService.generateIncidentPdf(_incident);
+    await showPdfExportSheet(context, document: doc);
+  }
+
   Future<void> _copySummary() async {
     final timestamp = _incident.occurredAt ?? _incident.createdAt;
     final summary = StringBuffer()
@@ -271,6 +278,11 @@ class _IncidentDetailsScreenState extends State<IncidentDetailsScreen> {
               tooltip: 'Delete incident',
               icon: Icon(Icons.delete_outline_rounded, color: colors.error),
             ),
+          IconButton(
+            onPressed: _exportPdf,
+            tooltip: 'Export PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+          ),
           IconButton(
             onPressed: _copySummary,
             tooltip: 'Copy incident summary',

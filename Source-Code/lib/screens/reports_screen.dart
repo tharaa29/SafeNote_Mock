@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/incident.dart';
 import '../models/incident_filter.dart';
+import '../services/pdf_report_service.dart';
 import '../utils/incident_search.dart';
 import '../widgets/incident_card.dart';
 import '../widgets/incident_filter_sheet.dart';
 import '../widgets/incident_search_bar.dart';
 import '../widgets/incident_status_widgets.dart';
+import '../widgets/pdf_export_sheet.dart';
 import 'analytics_screen.dart';
 import 'incident_details_screen.dart';
 
@@ -142,6 +144,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onPressed: _resetAll,
               child: const Text('Reset'),
             ),
+          IconButton(
+            onPressed: () {
+              final doc = PdfReportService.generateSummaryPdf(filtered);
+              showPdfExportSheet(context, document: doc);
+            },
+            tooltip: 'Export summary PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+          ),
           IconButton(
             onPressed: () => openAnalyticsScreen(
               context,
