@@ -82,6 +82,8 @@ class Incident {
     this.isAnonymous = false,
     this.evidenceNote = '',
     this.photos = const <IncidentPhoto>[],
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -99,6 +101,14 @@ class Incident {
   final bool isAnonymous;
   final String evidenceNote;
   final List<IncidentPhoto> photos;
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  String get formattedCoordinates => hasCoordinates
+      ? '${latitude!.toStringAsFixed(5)}, ${longitude!.toStringAsFixed(5)}'
+      : '';
 
   String get displayReporter {
     if (isAnonymous) return 'Anonymous';
@@ -122,6 +132,8 @@ class Incident {
     bool? isAnonymous,
     String? evidenceNote,
     List<IncidentPhoto>? photos,
+    double? latitude,
+    double? longitude,
   }) {
     return Incident(
       id: id ?? this.id,
@@ -139,6 +151,8 @@ class Incident {
       isAnonymous: isAnonymous ?? this.isAnonymous,
       evidenceNote: evidenceNote ?? this.evidenceNote,
       photos: photos ?? this.photos,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -158,6 +172,8 @@ class Incident {
         'isAnonymous': isAnonymous,
         'evidenceNote': evidenceNote,
         if (photos.isNotEmpty) 'photos': photos.map((p) => p.toJson()).toList(),
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
       };
 
   factory Incident.fromJson(Map<String, dynamic> json) {
@@ -188,6 +204,8 @@ class Incident {
               .map(IncidentPhoto.fromJson)
               .where((p) => p.base64Data.isNotEmpty)
               .toList(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 }

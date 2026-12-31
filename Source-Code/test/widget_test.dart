@@ -136,7 +136,25 @@ void main() {
     expect(decoded.decodeBytes(), <int>[1, 2, 3]);
   });
 
-  testWidgets('AddIncidentScreen exposes Take Photo and Upload Photo controls', (tester) async {
+  testWidgets('Incident serializes GPS coordinates and formats them cleanly', (tester) async {
+    final item = Incident(
+      id: 'INC-200',
+      title: 'Parking lot light outage',
+      description: 'Pole 4 light is completely dark.',
+      category: 'Safety',
+      location: 'North Lot',
+      status: IncidentStatus.pending,
+      severity: IncidentSeverity.medium,
+      createdAt: DateTime(2026, 12, 31),
+      latitude: 11.01684,
+      longitude: 76.95582,
+    );
+    final decoded = Incident.fromJson(item.toJson());
+    expect(decoded.hasCoordinates, isTrue);
+    expect(decoded.formattedCoordinates, '11.01684, 76.95582');
+  });
+
+  testWidgets('AddIncidentScreen exposes Take Photo, Upload Photo, and GPS controls', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: AddIncidentScreen(
@@ -145,6 +163,10 @@ void main() {
         ),
       ),
     );
+
+    final gpsBtn = find.text('Use Current GPS');
+    await tester.ensureVisible(gpsBtn);
+    expect(gpsBtn, findsOneWidget);
 
     final takeBtn = find.text('Take Photo');
     await tester.ensureVisible(takeBtn);

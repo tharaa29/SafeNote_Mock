@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/incident.dart';
 import '../models/incident_category.dart';
 import '../models/user_profile.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/incident_status_widgets.dart';
 import '../widgets/photo_attachment_section.dart';
@@ -43,6 +44,11 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
   bool _isAnonymous = false;
   bool _showValidationBanner = false;
   List<IncidentPhoto> _photos = const <IncidentPhoto>[];
+  double? _latitude;
+  double? _longitude;
+  double? _gpsAccuracy;
+  bool _isFetchingLocation = false;
+  String? _locationError;
 
   @override
   void initState() {
@@ -176,6 +182,44 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
     }
   }
 
+  Future<void> _useCurrentLocation() async {
+    if (_isFetchingLocation) return;
+    setState(() {
+      _isFetchingLocation = true;
+      _locationError = null;
+    });
+
+    final result = await LocationService.getCurrentLocation();
+    if (!mounted) return;
+
+    if (!result.success) {
+      setState(() {
+        _isFetchingLocation = false;
+        _locationError = result.errorMessage;
+      });
+      return;
+    }
+
+    setState(() {
+      _isFetchingLocation = false;
+      _latitude = result.latitude;
+      _longitude = result.longitude;
+      _gpsAccuracy = result.accuracyMeters;
+      if (_locationController.text.trim().isEmpty) {
+        _locationController.text = 'GPS (${result.formattedCoordinates})';
+      }
+    });
+  }
+
+  void _clearGpsPin() {
+    setState(() {
+      _latitude = null;
+      _longitude = null;
+      _gpsAccuracy = null;
+      _locationError = null;
+    });
+  }
+
   void _resetForm() {
     _titleController.clear();
     _locationController.clear();
@@ -191,6 +235,11 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       _isAnonymous = false;
       _showValidationBanner = false;
       _photos = const <IncidentPhoto>[];
+      _latitude = null;
+      _longitude = null;
+      _gpsAccuracy = null;
+      _locationError = null;
+      _isFetchingLocation = false;
     });
     _formKey.currentState?.reset();
   }
@@ -224,6 +273,8 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
       isAnonymous: _isAnonymous,
       evidenceNote: _evidenceController.text.trim(),
       photos: _photos,
+      latitude: _latitude,
+      longitude: _longitude,
     );
 
     widget.onSubmitIncident(incident);
@@ -474,11 +525,87 @@ class _AddIncidentScreenState extends State<AddIncidentScreen> {
                       return null;
                     },
                     decoration: const InputDecoration(
-                      labelText: 'Location *',
+                      labelText: 'Location (manual or GPS) *',
                       hintText: 'e.g. Main Lobby · Floor 1',
                       prefixIcon: Icon(Icons.place_outlined),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _isFetchingLocation ? null : _useCurrentLocation,
+                          icon: _isFetchingLocation
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location_rounded, size: 18),
+                          label: Text(
+                            _isFetchingLocation
+                                ? 'Detecting GPS...'
+                                : 'Use Current GPS',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_latitude != null && _longitude != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.gps_fixed_rounded,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
+                              '${_gpsAccuracy != null ? '  (±${_gpsAccuracy!.round()}m)' : ''}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _clearGpsPin,
+                            tooltip: 'Remove GPS pin',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: colors.onPrimaryContainer,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_locationError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _locationError!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Row(
                     children: [

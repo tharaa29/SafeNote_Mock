@@ -262,18 +262,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               Row(
                                 children: [
                                   Icon(
-                                    Icons.location_on_outlined,
+                                    incident.hasCoordinates
+                                        ? Icons.gps_fixed_rounded
+                                        : Icons.location_on_outlined,
                                     size: 14,
-                                    color: colors.onSurfaceVariant,
+                                    color: incident.hasCoordinates
+                                        ? colors.primary
+                                        : colors.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      incident.location,
+                                      incident.hasCoordinates
+                                          ? '${incident.location} · GPS'
+                                          : incident.location,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: textTheme.labelSmall?.copyWith(
-                                        color: colors.onSurfaceVariant,
+                                        color: incident.hasCoordinates
+                                            ? colors.primary
+                                            : colors.onSurfaceVariant,
+                                        fontWeight: incident.hasCoordinates
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
                                       ),
                                     ),
                                   ),
